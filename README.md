@@ -165,11 +165,6 @@ python tools/build_web.py
 
 - 🐛 **GitHub Issues**：欢迎提交问题、使用建议或改进想法
 - 🐧 **QQ 群**：`1141135217`（应用内「关于与反馈 → 加入 QQ 群」可一键复制群号）
-- 💬 **微信**：应用内「设置 → 关于与反馈 → 建议与反馈」显示微信二维码，可扫码添加
-
-<p align="center">
-  <img src="docs/screenshots/10-feedback.png" width="280" alt="建议与反馈" />
-</p>
 
 ---
 
