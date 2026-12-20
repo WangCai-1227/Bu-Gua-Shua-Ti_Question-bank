@@ -1,3 +1,6 @@
+
+![Uploading L13-一笔及.png…]()
+
 # 不挂刷题 · Android 客户端
 
 **把资料变成自己的题库。** 一款本地优先、可选 AI 辅助的 Android 刷题工具：把 PDF、Word、Excel、Markdown、TXT、JSON 和常见图片里的复习资料整理成题库，在手机上练题、背诵、模拟考试，题目、答案、错题和笔记都留在本机。
