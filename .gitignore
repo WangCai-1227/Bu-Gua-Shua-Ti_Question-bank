@@ -1,0 +1,28 @@
+# ---- Gradle / Android ----
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# ---- 签名与密钥（绝对不要提交）----
+keystore/
+keystore.properties
+*.jks
+*.keystore
+
+# ---- 构建产物 ----
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# ---- Python / 临时文件 ----
+__pycache__/
+*.pyc
+tools/_shots/
+.DS_Store
+Thumbs.db
