@@ -71,7 +71,7 @@
 
 ## 📦 下载安装
 
-到本仓库的 **Releases** 页面下载最新 APK（当前版本 `1.1` / `versionCode 17`）安装即可。
+直接下载：[**不挂刷题 1.1（versionCode 17，1.3 MB）**](https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank/releases/download/apk-1.10/bugua-shuati-1.1-v17.apk)，或到本仓库的 **Releases** 页面选择版本。
 
 - 📱 **系统要求**：Android 7.0（API 24）及以上
 - 🌱 **首次启动**：默认空题库，点击「从本地选择文件」导入资料，或从完整数据包恢复；也可以先看「开始教程」
