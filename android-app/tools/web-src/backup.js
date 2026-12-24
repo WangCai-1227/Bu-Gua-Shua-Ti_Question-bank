@@ -4,6 +4,64 @@ let backupCandidate=null,backupGenerated=null,backupBusy=false,backupReadToken=0
 function backupError(message){throw new Error(message||'数据包内容不完整，现有数据没有变化')}
 function v6Object(value,label){if(!dataPlain(value))backupError(label+'结构无效');return value}
 function v6Text(value,max,label,empty=true){if(typeof value!=='string'||value.length>max||(!empty&&!value.trim())||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value))backupError(label+'内容无效');return value}
+/* 清洗文本里的控制字符与不可见字符（PDF/Word 带出的换页符、零宽字符等）。
+   这类字符会让保存校验失败；保存前自动修一次，避免一道题的解析把整份数据都挡住。 */
+const V6_CTRL_RE=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
+const V6_ZERO_RE=/[\u200b-\u200d\u2060\ufeff]/;
+function v6ScrubText(value){
+ if(typeof value!=='string'||(!V6_CTRL_RE.test(value)&&!V6_ZERO_RE.test(value)))return value;
+ return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,' ').replace(/[\u200b-\u200d\u2060\ufeff]/g,'').replace(/\r\n?/g,'\n').replace(/[ \t]+\n/g,'\n');
+}
+/* 各字段的文本上限（与 sanitizeV6Data 里的校验保持一致）。
+   超出上限就截断：一条异常长的解析不该让整份数据永远存不进去。 */
+const V6_TEXT_CAPS={stem:20000,analysis:20000,note:20000,text:20000,options:10000,answers:10000,chapter:500,tags:100,name:200,bankName:200,fileName:1000,savedName:1000,title:200,label:200};
+const V6_TEXT_DEFAULT_CAP=20000;
+function v6CapText(value,key){
+ if(typeof value!=='string')return value;
+ const cap=V6_TEXT_CAPS[key]||V6_TEXT_DEFAULT_CAP;
+ return value.length>cap?value.slice(0,cap):value;
+}
+/* 只读预扫描：没有脏字符/超长内容就直接返回，省掉整库深拷贝（附件 base64 很占内存） */
+function v6NeedsRepair(value){
+ const skip={dataUrl:1,mime:1,kind:1,version:1};
+ let stack=[{node:value,key:''}];
+ while(stack.length){
+  const frame=stack.pop(),node=frame.node,parentKey=frame.key;
+  if(!node||typeof node!=='object')continue;
+  if(Array.isArray(node)){for(let i=0;i<node.length;i++){const item=node[i];if(typeof item==='string'){if(V6_CTRL_RE.test(item)||V6_ZERO_RE.test(item)||v6CapText(item,parentKey)!==item)return true}else if(item&&typeof item==='object')stack.push({node:item,key:parentKey})}continue}
+  for(const key of Object.keys(node)){
+   const item=node[key];
+   if(typeof item==='string'){if(skip[key])continue;if(V6_CTRL_RE.test(item)||V6_ZERO_RE.test(item)||v6CapText(item,key)!==item)return true}
+   else if(item&&typeof item==='object')stack.push({node:item,key});
+  }
+ }
+ return false;
+}
+/* 深拷贝并清洗所有文本字段（跳过附件内容与格式字段），返回 {data,changed,scrubbed,trimmed} */
+function repairV6Data(value){
+ if(!v6NeedsRepair(value))return {data:value,changed:0,scrubbed:0,trimmed:0};
+ let data;try{data=JSON.parse(JSON.stringify(value))}catch(error){return {data:value,changed:0,scrubbed:0,trimmed:0}}
+ const skip={dataUrl:1,mime:1,kind:1,version:1};
+ let changed=0,scrubbed=0,trimmed=0,stack=[{node:data,key:''}];
+ const fix=(text,key)=>{
+  const clean=v6ScrubText(text),cap=v6CapText(clean,key);
+  if(clean!==text)scrubbed++;
+  if(cap!==clean)trimmed++;
+  if(cap!==text)changed++;
+  return cap;
+ };
+ while(stack.length){
+  const {node,key:parentKey}=stack.pop();
+  if(!node||typeof node!=='object')continue;
+  if(Array.isArray(node)){for(let i=0;i<node.length;i++){const item=node[i];if(typeof item==='string')node[i]=fix(item,parentKey);else if(item&&typeof item==='object')stack.push({node:item,key:parentKey})}continue}
+  for(const key of Object.keys(node)){
+   const item=node[key];
+   if(typeof item==='string'){if(skip[key])continue;node[key]=fix(item,key)}
+   else if(item&&typeof item==='object')stack.push({node:item,key});
+  }
+ }
+ return {data,changed,scrubbed,trimmed};
+}
 function v6Id(value,label,empty=false){v6Text(value,160,label,empty);if(value===''&&empty)return value;if(!/^[A-Za-z0-9_.:-]+$/.test(value)||['__proto__','prototype','constructor'].includes(value))backupError(label+'标识无效');return value}
 function v6Number(value,min,max,label){if(!Number.isFinite(value)||value<min||value>max)backupError(label+'超出有效范围');return value}
 function v6Integer(value,min,max,label){if(!Number.isSafeInteger(value))backupError(label+'必须为整数');return v6Number(value,min,max,label)}
@@ -50,6 +108,7 @@ function v6Question(value,assets,{bankId=null,draft=false,snapshot=false}={}){
  if(snapshot&&!valid)backupError('历史试题缺少有效参考答案');
  const result={id,bankId:actualBank,type,stem,options,answer,analysis:v6Text(value.analysis??'',20000,'解析'),chapter:v6Text(value.chapter??'全部章节',500,'章节'),tags:v6Unique(v6Array(value.tags||[],40,'标签').map(tag=>v6Text(tag,100,'标签',false)),'标签'),imageIds:v6RefList(value.imageIds||[],assets,'图片',100),ready,revision:v6Integer(value.revision??1,1,1000000,'题目修订号')};
  if((type==='short'||type==='essay')&&value.emptyAccepted===true)result.emptyAccepted=true;
+ if(value.figurePending===true)result.figurePending=true;
  return result;
 }
 function v6Asset(value,key){
@@ -112,8 +171,10 @@ function sanitizeV6Data(value){
  const currentBankId=v6Id(value.currentBankId??'','当前题库',true);if(currentBankId&&!bankIds.has(currentBankId))backupError('当前题库不存在');if(banks.length&&!currentBankId)backupError('缺少当前题库');
  return {version:6,banks,assets,records,sessions,exams,drafts,settings,currentBankId,updatedAt:v6Time(value.updatedAt,'数据更新时间'),backupAt:v6Time(value.backupAt??0,'备份时间')};
 }
-function buildV6Package(){return {kind:V6_PACKAGE_KIND,version:6,createdAt:new Date().toISOString(),data:sanitizeV6Data(app)}}
-function sanitizeV6Package(raw){v6Object(raw,'数据包');if(raw.kind!==V6_PACKAGE_KIND||raw.version!==6)backupError('这份文件不属于第六轮完整原型，或版本不兼容');const createdAt=v6Text(raw.createdAt,60,'备份时间',false);if(!Number.isFinite(Date.parse(createdAt)))backupError('备份时间无效');return {kind:V6_PACKAGE_KIND,version:6,createdAt,data:sanitizeV6Data(raw.data)}}
+/* 导出/恢复前先自动清洗不可见字符，历史遗留脏数据也能顺利通过校验 */
+function sanitizeForExport(value){const fixed=repairV6Data(value);return sanitizeV6Data(fixed.data)}
+function buildV6Package(){return {kind:V6_PACKAGE_KIND,version:6,createdAt:new Date().toISOString(),data:sanitizeForExport(app)}}
+function sanitizeV6Package(raw){v6Object(raw,'数据包');if(raw.kind!==V6_PACKAGE_KIND||raw.version!==6)backupError('这份文件不属于第六轮完整原型，或版本不兼容');const createdAt=v6Text(raw.createdAt,60,'备份时间',false);if(!Number.isFinite(Date.parse(createdAt)))backupError('备份时间无效');return {kind:V6_PACKAGE_KIND,version:6,createdAt,data:sanitizeForExport(raw.data)}}
 function backupStats(data){return `${data.banks.length} 份题库 · ${data.banks.reduce((sum,bank)=>sum+bank.questions.length,0)} 道题 · ${Object.keys(data.assets).length} 个附件 · ${data.drafts.reduce((sum,draft)=>sum+draft.questions.length,0)} 道待处理`}
 function backupStatus(){return app.updatedAt>app.backupAt?'有更新待备份':app.backupAt?'已生成 '+new Date(app.backupAt).toLocaleDateString():'建议保存数据包'}
 function renderBackup(){return `<div class="v6-backup"><div class="card soft"><b>题库和记录只在当前设备</b><p>${hEsc(backupStats(app))}</p><p class="muted">完整数据包包含题目、图片、源文件、草稿、收藏、错题、笔记、练习进度、考试和设置，不含 API 密钥。</p></div><div class="stack spacer-top">${hButton('pack:download','生成完整数据包','primary')}${hButton('pack:restore','从数据包恢复','secondary')}${hButton('pack:share','保存或转发数据包','secondary')}</div><p class="demo-note">当前浏览器原型的数据包仅供本轮原型恢复。换机、清理浏览器或微信前，先把数据包保存到应用外。</p><p class="muted">${hEsc(backupStatus())}。${dataStatus().backend==='indexeddb'?'数据使用浏览器本地数据库保存。':'当前使用浏览器备用存储，请留意保存提示。'}</p></div>`}

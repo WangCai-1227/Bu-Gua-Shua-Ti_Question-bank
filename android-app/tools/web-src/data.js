@@ -2,7 +2,7 @@
 const DATA_VERSION=6, DATA_DB='bugua-integrated-v6', DATA_STORE='documents', DATA_KEY='app', DATA_FALLBACK='bugua-integrated-v6-data';
 const DATA_TYPES=['single','multiple','judge','fill','short','essay'];
 const DATA_TYPE_NAMES={single:'单选题',multiple:'多选题',judge:'判断题',fill:'填空题',short:'简答题',essay:'综合大题'};
-let dataDb=null,dataBackend='memory',dataInitialized=false,dataQueue=Promise.resolve(),dataTimer=null,dataDirty=false,dataLastError='',dataSequence=0,dataGeneration=0;
+let dataDb=null,dataBackend='memory',dataInitialized=false,dataQueue=Promise.resolve(),dataTimer=null,dataDirty=false,dataLastError='',dataSequence=0,dataGeneration=0,dataRepairNoted=false;
 const uid=prefix=>(String(prefix||'id').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,20)||'id')+'-'+Date.now().toString(36)+'-'+(++dataSequence).toString(36)+'-'+Math.random().toString(36).slice(2,9);
 function nowDay(value=Date.now()){const d=new Date(value);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dataPlain(value){return value!==null&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===null||Object.getPrototypeOf(Object.getPrototypeOf(value))===null)}
@@ -71,7 +71,18 @@ async function initializeData(){
  catch(error){dataDb=null;dataBackend='localstorage';dataToast('本机文件存储不可用，暂用浏览器备用存储。请及时保存完整数据包。')}
  if(!loaded){try{rawFallback=localStorage.getItem(DATA_FALLBACK);if(rawFallback)loaded=JSON.parse(rawFallback)}catch(error){dataLastError='浏览器备用记录无法读取';}}
  if(loaded){
-  try{app=typeof sanitizeV6Data==='function'?sanitizeV6Data(loaded):dataClone(loaded)}
+  try{
+   const fixed=typeof repairV6Data==='function'?repairV6Data(loaded):{data:loaded,changed:0};
+   app=typeof sanitizeV6Data==='function'?sanitizeV6Data(fixed.data):dataClone(fixed.data);
+   if(fixed.changed){
+    dataRepairNoted=true;
+    const parts=[];
+    if(fixed.scrubbed)parts.push('清理 '+fixed.scrubbed+' 处不可见字符');
+    if(fixed.trimmed)parts.push('截断 '+fixed.trimmed+' 处超长内容');
+    setTimeout(()=>dataToast('已自动'+(parts.join('、')||'修复数据')),400);
+    markChanged();
+   }
+  }
   catch(error){dataLastError='已有记录校验未通过，保留原存储，当前显示独立示例。请从完整数据包恢复。';dataToast(dataLastError);app=freshV6()}
  }
  dataInitialized=true;
@@ -87,9 +98,20 @@ function persistSnapshot(value){
  dataQueue=operation.catch(()=>{});return operation;
 }
 async function writeApp(next){
+ /* 落盘前先清洗所有文本里的控制字符/零宽字符：一道题的解析带了换页符，不该让整份数据都存不进去。
+    只清洗待写入的副本，不动内存里的 app，避免和正在进行的编辑打架。 */
+ const fixed=typeof repairV6Data==='function'?repairV6Data(next):{data:next,changed:0};
+ next=fixed.data;
  let clean;
  try{clean=typeof sanitizeV6Data==='function'?sanitizeV6Data(next):dataClone(next)}
  catch(error){dataLastError='当前数据尚未保存。'+(error.message||'内容校验未通过，请检查后重试。');dataToast(dataLastError);throw error}
+ if(fixed.changed&&!dataRepairNoted){
+  dataRepairNoted=true;
+  const parts=[];
+  if(fixed.scrubbed)parts.push('清理 '+fixed.scrubbed+' 处不可见字符');
+  if(fixed.trimmed)parts.push('截断 '+fixed.trimmed+' 处超长内容');
+  dataToast('已自动'+parts.join('、')+'，数据已保存');
+ }
  try{await persistSnapshot(clean);dataLastError='';return true}
  catch(error){dataLastError=error?.name==='QuotaExceededError'?'本机空间不足，当前修改尚未保存。请导出数据包。':'无法保存到本机，当前修改仅在此页面。请导出数据包。';dataToast(dataLastError);throw error}
 }

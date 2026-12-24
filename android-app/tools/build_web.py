@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
-"""重新生成 Android WebView 使用的单文件前端页面（assets/www/index.html）。
-界面源码在 tools/web-src 下，本脚本把界面、补丁脚本、样式与内嵌 PDF.js 拼成单个 HTML。
-运行（在 android-app 目录下）：python tools/build_web.py
-输出：app/src/main/assets/www/index.html
+"""把 design/v6 完整交互原型打包为 Android WebView 使用的单文件移动端应用。
+运行：python android-app/tools/build_web.py
+输出：android-app/app/src/main/assets/www/index.html
 """
 import base64
 import json
@@ -13,6 +12,30 @@ TOOLS = Path(__file__).resolve().parent
 APP = TOOLS.parent
 V6 = TOOLS / 'web-src'
 OUT = APP / 'app' / 'src' / 'main' / 'assets' / 'www' / 'index.html'
+
+# ---------------- KaTeX 离线公式渲染（JS/CSS/字体全部内联进单文件，离线可用） ----------------
+KATEX_DIST = V6 / 'vendor' / 'katex' / 'dist'
+
+
+def katex_inline_css():
+    css_text = (KATEX_DIST / 'katex.min.css').read_text(encoding='utf8')
+    pat = re.compile(r'@font-face\{font-display:block;font-family:([^;]+);font-style:([^;]+);font-weight:([^;]+);src:url\(fonts/([^)]+?)\.woff2\) format\("woff2"\)[^}]*\}')
+
+    def repl(m):
+        woff2 = KATEX_DIST / 'fonts' / (m.group(4) + '.woff2')
+        b64 = base64.b64encode(woff2.read_bytes()).decode()
+        return ("@font-face{font-display:block;font-family:%s;font-style:%s;font-weight:%s;src:url(data:font/woff2;base64,%s) format('woff2')}"
+                % (m.group(1), m.group(2), m.group(3), b64))
+    css_out, n = pat.subn(repl, css_text)
+    if n != 20:
+        raise SystemExit('[build_web] KaTeX 字体替换数量异常: %d' % n)
+    return css_out + r"""
+.katex{font-size:1.05em}
+.math-block{display:block;overflow-x:auto;overflow-y:hidden;margin:6px 0;padding:1px 0;-webkit-overflow-scrolling:touch}
+.math-block .katex-display{margin:0}
+.math-raw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:rgba(127,127,127,.14);padding:0 4px;border-radius:4px;white-space:pre-wrap;word-break:break-all}
+"""
+
 
 
 def sub(text, old, new, count=0):
@@ -39,7 +62,7 @@ NEW_INIT = r'''async function initializeData(){
  dataBackend='localstorage';
  try{rawFallback=localStorage.getItem(DATA_FALLBACK);if(rawFallback)loaded=JSON.parse(rawFallback)}catch(error){dataLastError='本机记录暂时无法读取';}
  if(loaded){
-  try{app=normalizeSeedFiles(sanitizeV6Data(loaded))}catch(error){dataLastError='已有记录校验未通过，保留原存储，当前显示空题库。请从完整数据包恢复。';dataToast(dataLastError);app=freshV6(true)}
+  try{const fixed=typeof repairV6Data==='function'?repairV6Data(loaded):{data:loaded,changed:0};app=normalizeSeedFiles(sanitizeV6Data(fixed.data));if(fixed.changed){const parts=[];if(fixed.scrubbed)parts.push('清理 '+fixed.scrubbed+' 处不可见字符');if(fixed.trimmed)parts.push('截断 '+fixed.trimmed+' 处超长内容');setTimeout(()=>dataToast('已自动'+(parts.join('、')||'修复数据')),400)}}catch(error){dataLastError='已有记录校验未通过，保留原存储，当前显示空题库。请从完整数据包恢复。';dataToast(dataLastError);app=freshV6(true)}
  }
  dataInitialized=true;
  if(!loaded){try{await writeApp(app)}catch(error){}}
@@ -80,16 +103,16 @@ appjs = resub(appjs, r'function measurePhone\(\)\{[^\n]*\}\n', lambda m: NEW_MEA
 # 移除浏览器专属的下载/分享提示（外链页面里不再出现，这里只保留状态函数）
 
 # 首页空状态本地导入 + 新手教程改为蒙版引导
-appjs = sub(appjs, "${hButton('nav:import','导入题库 '+hIcon('arrow',17),'primary')}", "${hButton('nav:import',hIcon('upload',17)+' 从本地选择文件','primary')}")
+appjs = sub(appjs, "${hButton('nav:import','导入题库 '+hIcon('arrow',17),'primary')}", "${hButton('nav:import',hIcon('upload',17)+' 从本地选择文件','primary')}${hButton('template:guide','查看标准模板','secondary')}")
 appjs = sub(appjs, "if(k==='nav'){const params=cmd==='review'?{view:value||'mistakes'}:{};navigate(cmd,params);return true}", "if(k==='nav'){if(cmd==='tutorial'){window.startCoachTour();return true}const params=cmd==='review'?{view:value||'mistakes'}:{};navigate(cmd,params);return true}")
 
 # ---------------- import.js ----------------
 imp = (V6 / 'import.js').read_text(encoding='utf8')
 imp = sub(imp, "s.simulation?'本机示例资料，无模型调用':s.source==='draft'?'已保存的待处理草稿':'本机文件'", "s.source==='draft'?'已保存的待处理草稿':'本机文件'")
 imp = resub(imp, r"if\(step==='source'\)body=`[^`]*`;",
-            lambda m: "if(step==='source')body=`<div class=\"im6-sourcehero\">${hIcon('upload',36)}<h2>把复习资料变成题库</h2><p>PDF、Word、Excel、Markdown 或图片<br>允许六种题型混合，图片随题保留。</p></div><div class=\"stack\">${im6Button('pick','选择本地资料','primary')}${im6Button('templates','查看标准模板','quiet')}</div>`;")
+            lambda m: "if(step==='source')body=`<div class=\"im6-sourcehero\">${hIcon('upload',36)}<h2>把复习资料变成题库</h2><p>PDF、Word、Excel、Markdown 或图片<br>允许六种题型混合，图片随题保留。</p></div><div class=\"stack\">${im6Button('pick','选择本地资料','primary')}${im6Button('templates','查看标准模板','secondary')}</div>`;")
 imp = sub(imp, '本轮原型单次读取最多 80 页，请先拆分 PDF', '单次读取最多 80 页，请先拆分 PDF')
-imp = sub(imp, '本轮单次文件最多 10 MB，请拆分后再导入', '单次文件最多 10 MB，请拆分后再导入')
+imp = sub(imp, '单次文件最多 50 MB，请拆分后再导入', '单次文件最多 50 MB，请拆分后再导入')
 imp = sub(imp, '本轮一次最多解析 500 题，请拆分资料', '单次最多解析 500 题，请拆分资料')
 imp = resub(imp, r" if\(cmd==='wechat'\)\{[\s\S]*?return true;\}\n if\(cmd==='example'\)\{[^\n]*\}\n", '')
 imp = resub(imp, r"function im6Download\(name,data,type='application/json'\)\{[^\n]*\}\n",
@@ -101,11 +124,8 @@ imp = sub(imp, "if(records.length>500)throw Error('单次最多解析 500 题，
 imp = sub(imp, "if(!Array.isArray(records)||!records.length||records.length>500)throw Error('一次需要 1 至 500 道候选题');", "if(!Array.isArray(records)||!records.length)throw Error('没有可用的候选题');")
 # ---------------- ai.js ----------------
 ai = (V6 / 'ai.js').read_text(encoding='utf8')
-ai = sub(ai, "密钥仅留在本次页面内存。刷新后需重新填写，不写入题库和完整数据包。", "密钥仅留在本次使用期间，不写入题库和完整数据包。")
-ai = sub(ai, '兼容 Chat Completions 的 HTTPS 接口。测试只发送短提示，不含题库。服务可能计费，图片能力取决于实际模型。微信端仍需验证通信域名。', '兼容 Chat Completions 的 HTTPS 接口。测试只发送短提示，不含题库。服务可能计费，图片能力取决于实际模型。')
 ai = sub(ai, '无法连接 AI 服务，请检查网络、地址和浏览器跨域限制', '无法连接 AI 服务，请检查网络、地址和跨域限制')
-ai = sub(ai, '连接测试通过。更换配置或刷新页面后需要重新测试。', '连接测试通过。更换配置后需要重新测试。')
-ai = sub(ai, '本轮每次最多发送 12 页或 12 张图片。请按章节拆分，不会截断后发送。', '每次最多发送 12 页或 12 张图片。请按章节拆分，不会截断后发送。')
+ai = sub(ai, '仅含文字的页面不受影响；本轮每次最多发送 12 页含图页面或 12 张图片。请按章节拆分，不会截断后发送。', '仅含文字的页面不受影响；单次最多发送 12 页含图页面或 12 张图片。请按章节拆分，不会截断后发送。')
 ai = sub(ai, '资料超过本轮上限，请先拆分', '资料超过单次上限，请先拆分')
 ai = sub(ai, "${hButton('ai:auditDemo','用模拟建议体验人工审批','outline')}", '')
 ai = sub(ai, '补解析只补空缺，已有解析保持原样。答案建议先比较后采纳。模拟建议不会联网，但采纳后会更新本机原型。', '补解析只补空缺，已有解析保持原样。答案建议先比较后采纳。')
@@ -202,6 +222,7 @@ html,body{height:100%;margin:0;background:#fff;overflow:hidden;-webkit-text-size
 .device select.field{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
 '''
 css = css + MOBILE_CSS + '\n' + (Path(__file__).resolve().parent / 'sync.css').read_text(encoding='utf8')
+css = css + '\n' + katex_inline_css()
 
 # 内嵌 PDF.js / fflate 与界面素材（全部来自 tools 目录，仓库自包含）
 pdf_chunk = (TOOLS / 'pdf-inline.html').read_text(encoding='utf8')
@@ -228,6 +249,22 @@ startV6().catch(error=>{document.getElementById('phonePort').innerHTML='<div cla
 
 js = js.replace("window.__appBack=function(){try{goBack()}catch(e){}};", "window.__appBack=function(){if(window.__coachBack&&window.__coachBack())return;try{goBack()}catch(e){}};")
 
+COMPAT_POLY = r"""<script>(function(){
+function clone(v,seen){if(v===null||typeof v!=='object'){if(typeof v==='function')throw new TypeError('function could not be cloned');return v}if(seen.has(v))return seen.get(v);if(v instanceof Date)return new Date(v.getTime());if(v instanceof RegExp)return new RegExp(v.source,v.flags);if(typeof ArrayBuffer!=='undefined'&&v instanceof ArrayBuffer)return v.slice(0);if(typeof ArrayBuffer!=='undefined'&&ArrayBuffer.isView(v)){if(v instanceof DataView)return new DataView(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength));return new v.constructor(v)}if(typeof Blob!=='undefined'&&v instanceof Blob)return v.slice(0,v.size,v.type);if(typeof ImageData!=='undefined'&&v instanceof ImageData)return new ImageData(new Uint8ClampedArray(v.data),v.width,v.height);var out;if(v instanceof Map){out=new Map();seen.set(v,out);v.forEach(function(val,key){out.set(clone(key,seen),clone(val,seen))});return out}if(v instanceof Set){out=new Set();seen.set(v,out);v.forEach(function(val){out.add(clone(val,seen))});return out}out=Array.isArray(v)?[]:{};seen.set(v,out);Object.keys(v).forEach(function(k){out[k]=clone(v[k],seen)});return out}
+if(typeof structuredClone!=='function')window.structuredClone=function(value){return clone(value,new Map())};
+if(!Object.hasOwn)Object.hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(Object(o),k)};
+if(!String.prototype.replaceAll)String.prototype.replaceAll=function(search,repl){if(search instanceof RegExp){if(!search.global)throw new TypeError('replaceAll must be called with a global RegExp');return this.replace(search,repl)}var s=String(search),i=this.indexOf(s);if(i<0)return String(this);var out='',from=0;while(i>=0){out+=this.slice(from,i)+(typeof repl==='function'?repl(s,i,this):String(repl));from=i+s.length;i=s.length?this.indexOf(s,from):this.length}return out+this.slice(from)};
+if(!Array.prototype.at)Object.defineProperty(Array.prototype,'at',{value:function(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return n<0||n>=this.length?undefined:this[n]},writable:true,configurable:true});
+if(!String.prototype.at)Object.defineProperty(String.prototype,'at',{value:function(n){n=Math.trunc(n)||0;var s=String(this);if(n<0)n+=s.length;return n<0||n>=s.length?undefined:s.charAt(n)},writable:true,configurable:true});
+if(!Array.prototype.findLast)Object.defineProperty(Array.prototype,'findLast',{value:function(fn,thisArg){for(var i=this.length-1;i>=0;i--){if(fn.call(thisArg,this[i],i,this))return this[i]}return undefined},writable:true,configurable:true});
+if(!Array.prototype.findLastIndex)Object.defineProperty(Array.prototype,'findLastIndex',{value:function(fn,thisArg){for(var i=this.length-1;i>=0;i--){if(fn.call(thisArg,this[i],i,this))return i}return -1},writable:true,configurable:true});
+if(typeof Promise!=='undefined'){
+if(!Promise.allSettled)Promise.allSettled=function(list){return Promise.all(Array.prototype.map.call(list,function(p){return Promise.resolve(p).then(function(v){return {status:'fulfilled',value:v}},function(r){return {status:'rejected',reason:r}})}))};
+if(!Promise.any)Promise.any=function(list){var arr=Array.prototype.slice.call(list);return new Promise(function(res,rej){var n=arr.length,done=0;if(!n)return rej(new Error('All promises were rejected'));arr.forEach(function(p){Promise.resolve(p).then(res,function(){if(++done===n)rej(new Error('All promises were rejected'))})})})};
+}
+try{if(typeof crypto!=='undefined'&&!crypto.randomUUID){var ru=function(){var b=new Uint8Array(16);if(crypto.getRandomValues)crypto.getRandomValues(b);else for(var i=0;i<16;i++)b[i]=Math.floor(Math.random()*256);b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;var h='';for(var i=0;i<16;i++){if(i===4||i===6||i===8||i===10)h+='-';h+=(b[i]+256).toString(16).slice(1)}return h};try{crypto.randomUUID=ru}catch(e){}if(!crypto.randomUUID)Object.defineProperty(crypto,'randomUUID',{value:ru,configurable:true})}}catch(e){}
+})();</script>"""
+
 body = ('<div class="phone-port" id="phonePort"><div class="loading-app">正在准备本地题库…</div></div>'
         '<input hidden type="file" id="importInput" accept=".pdf,.docx,.xlsx,.md,.txt,.json,.png,.jpg,.jpeg,.webp">'
         '<input hidden type="file" id="backupInput" accept=".json">'
@@ -236,8 +273,8 @@ body = ('<div class="phone-port" id="phonePort"><div class="loading-app">正在�
 html = ('<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">'
         '<meta name="format-detection" content="telephone=no">'
-        '<title>不挂刷题</title><style>' + css + '</style></head><body>' + body +
-        pdf_chunk + '<script>' + fflate + '</script>' +
+        '<title>不挂刷题</title>' + COMPAT_POLY + '<style>' + css + '</style></head><body>' + body +
+        pdf_chunk + '<script>' + fflate + '</script>' + '<script>' + (KATEX_DIST / 'katex.min.js').read_text(encoding='utf8') + '</script>' +
         '<script>const v6Assets=' + json.dumps(assets) + ';\n' + js + '</script></body></html>')
 
 OUT.parent.mkdir(parents=True, exist_ok=True)

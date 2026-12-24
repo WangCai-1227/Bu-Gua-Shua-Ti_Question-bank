@@ -245,6 +245,16 @@
 .btn.a04-tile .a04-tile-copy{min-width:0;}
 .btn.a04-tile .a04-tile-copy .b{display:block;font-size:13px;font-weight:600;color:var(--ink);}
 .btn.a04-tile .a04-tile-copy .small{display:block;margin-top:3px;font-size:10.5px;color:var(--muted);font-weight:400;}
+/* 关于卡片：替换原“关于我们与建议反馈”大选项，作为展开/收起的母体 */
+.btn.a04-mother{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:80px;padding:13px 15px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,var(--soft) 0%,var(--surface) 82%);text-align:left;box-sizing:border-box;line-height:1.35;}
+.btn.a04-mother:active{filter:brightness(.985);}
+.btn.a04-mother .a04-logo{width:46px;height:46px;border-radius:13px;background:#fff;padding:3px;box-shadow:0 3px 10px rgba(32,74,150,.10);}
+.btn.a04-mother .bc{flex:1;min-width:0;}
+.btn.a04-mother .bc .b{display:block;font-size:16px;font-weight:650;color:var(--ink);letter-spacing:.2px;}
+.btn.a04-mother .bc .small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.btn.a04-mother .go{flex:none;display:inline-flex;align-items:center;gap:1px;font-size:12.5px;font-weight:600;color:var(--accent);white-space:nowrap;}
+.btn.a04-mother .go .a04-chev-s{display:inline-grid;place-items:center;transition:transform .22s ease;}
+.btn.a04-mother.open .go .a04-chev-s{transform:rotate(90deg);}
 .btn.a04-tile.big{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:82px;padding:14px;background:linear-gradient(150deg,var(--soft),var(--surface));}
 .a04-logo{width:42px;height:42px;border-radius:11px;flex:none;background:#fff;object-fit:contain;padding:2px;box-sizing:border-box;display:block;}
 .btn.a04-tile.big .bc{flex:1;min-width:0;}
@@ -280,3 +290,25 @@
 .about-note{margin-bottom:10px;}
 .about-linkbox{padding:12px;border-radius:12px;background:var(--soft);font-size:12px;line-height:1.6;color:var(--ink);word-break:break-all;}
 .sheet .btn.primary.about-copy-btn{margin-top:13px;}
+
+/* ===== 草稿箱 V02 顶部任务卡 ===== */
+.dtc{margin:0 0 14px;border-radius:18px;padding:15px 15px 14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 20px rgba(20,45,75,.06);position:relative;overflow:hidden;}
+.dtc-k{font-size:11px;color:var(--muted);letter-spacing:.3px;font-weight:600;}
+.dtc-big{display:flex;align-items:baseline;gap:4px;margin:5px 0 2px;}
+.dtc-big b{font-size:34px;line-height:1;letter-spacing:-1px;font-weight:700;color:var(--accent);}
+.dtc-big span{font-size:12px;color:var(--muted);}
+.dtc-bar{height:6px;border-radius:4px;background:var(--bg);margin:10px 0 8px;overflow:hidden;}
+.dtc-bar i{display:block;height:100%;border-radius:4px;background:var(--accent);transition:width .25s ease;}
+.dtc-hint{font-size:11.5px;line-height:1.55;color:var(--muted);}
+.dtc-acts{display:flex;gap:8px;margin-top:11px;}
+.dtc .btn.dtc-act{flex:1;min-width:0;min-height:0;padding:9px 10px;border-radius:13px;background:var(--soft);display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;}
+.dtc .btn.dtc-act:hover{filter:brightness(.98);}
+.dtc-act-t{font-size:12.5px;font-weight:650;line-height:1.35;color:var(--accent);white-space:normal;}
+.dtc-act-s{font-size:10.5px;line-height:1.4;color:var(--muted);white-space:normal;}
+.dtc-prog-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;}
+.dtc-prog-n{font-size:15px;font-weight:650;color:var(--ink);}
+.dtc-badge{flex:none;font-size:10.5px;font-weight:600;border-radius:8px;padding:2px 7px;background:var(--bg);color:var(--muted);}
+.dtc-prog-foot{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--muted);margin-top:6px;}
+.dtc .btn.dtc-cancel{margin-top:10px;width:100%;min-height:0;height:38px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:12px;font-weight:600;}
+.draft-foot{position:sticky;bottom:0;z-index:3;margin-top:18px;padding:12px 0 4px;background:var(--surface);}
+.draft-foot .btn.primary{width:100%;}

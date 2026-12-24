@@ -2,6 +2,41 @@ const hEsc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&l
 const hPaths={back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',close:'m6 6 12 12M6 18 18 6',check:'m5 12 4 4L19 6',upload:'M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6',download:'M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5',file:'M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h5',folder:'M3 5h6l3 3h9v12H3z',star:'m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',search:'M21 21l-5-5m2-6a7 7 0 1 1-14 0 7 7 0 0 1 14 0',edit:'m4 15 12-12 5 5-12 12-6 1zm10-10 5 5',error:'M5 3h14v18H5zM9 8l6 6m0-6-6 6',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',spark:'M10 3q0 8 8 9-8 0-8 9-1-9-9-9 8-1 9-9m10-4v8m-4-4h8',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',filter:'M3 4h18l-7 9v6l-4 2v-8z',image:'M3 3h18v18H3zm0 13 5-5 5 5 3-3 5 5M16 7h.1',chat:'M3 4h18v13H9l-6 4zM7 9h10m-10 4h6',book:'M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15',list:'M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1',settings:'M4 7h16M4 17h16M9 4v6m6 4v6',more:'M4 12h.1M12 12h.1M20 12h.1',play:'m7 4 13 8-13 8z',layers:'m2 7 10-4 10 4-10 4zm0 5 10 4 10-4M2 17l10 4 10-4',calendar:'M4 5h16v16H4zM8 2v6m8-6v6M4 10h16',trash:'M3 6h18M8 3h8M6 6l1 15h10l1-15',zoom:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',heart:'M12 21 3 12C-2 4 7 0 12 6c5-6 14-2 9 6z',restore:'M4 10a8 8 0 1 1 1 8M4 3v7h7',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',arrow:'M4 12h16m-6-6 6 6-6 6'};
 hPaths.home='M3 10 12 3l9 7v11h-6v-8H9v8H3z';hPaths.type='M3 6V3h18v3M12 3v18m-4 0h8';hPaths.qr='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z';hPaths.link='M10 14a4 4 0 0 0 5.66 0l2.83-2.83a4 4 0 0 0-5.66-5.66l-1.41 1.41M14 10a4 4 0 0 0-5.66 0l-2.83 2.83a4 4 0 0 0 5.66 5.66l1.41-1.41';
 const hIcon=(key,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${hPaths[key]||hPaths.file}"></path></svg>`;
+/* 公式渲染：支持 \(行内\)、\[独立\]、$行内$、$$独立$$；不含定界符或渲染库未加载时按纯文本显示 */
+function hMathHTML(tex,display){
+ try{const k=(typeof katex!=='undefined'?katex:window.katex);if(k&&k.renderToString)return '<span class="'+(display?'math-block':'math-inline')+'">'+k.renderToString(tex,{displayMode:!!display,throwOnError:true,strict:'ignore',trust:false,output:'html'})+'</span>'}catch(e){}
+ return '<code class="math-raw">'+hEsc(tex)+'</code>';
+}
+function hRich(value){
+ const s=String(value??'');
+ if(!s)return '';
+ if(s.indexOf('\\(')<0&&s.indexOf('\\[')<0&&s.indexOf('$')<0)return hEsc(s).replace(/\n/g,'<br>');
+ let out='',buf='',i=0;
+ const flush=()=>{if(buf){out+=hEsc(buf).replace(/\n/g,'<br>');buf=''}};
+ while(i<s.length){
+  const ch=s[i];
+  if(ch==='\\'&&(s[i+1]==='('||s[i+1]==='[')){
+   const disp=s[i+1]==='[',close=disp?']':')';let end=-1;
+   for(let j=i+2;j<s.length-1;j++){if(s[j]==='\\'&&s[j+1]===close&&s[j-1]!=='\\'){end=j;break}}
+   if(end>i+1){flush();out+=hMathHTML(s.slice(i+2,end),disp);i=end+2;continue}
+   buf+=ch;i++;continue;
+  }
+  if(ch==='\\'&&s[i+1]==='$'){buf+='$';i+=2;continue}
+  if(ch==='$'){
+   if(s[i+1]==='$'){
+    const end=s.indexOf('$$',i+2);
+    if(end>i+2){flush();out+=hMathHTML(s.slice(i+2,end),true);i=end+2;continue}
+   }else{
+    let end=-1;
+    for(let j=i+1;j<s.length;j++){if(s[j]==='\n')break;if(s[j]==='$'&&s[j-1]!=='\\'){end=j;break}}
+    if(end>i+1&&!/^\s|\s$/.test(s.slice(i+1,end))&&!/^\d/.test(s[end+1]||'')){flush();out+=hMathHTML(s.slice(i+1,end),false);i=end+1;continue}
+   }
+  }
+  buf+=ch;i++;
+ }
+ flush();
+ return out;
+}
 const hButton=(action,text,cls='')=>`<button type="button" data-act="${hEsc(action)}" class="btn ${cls}">${text}</button>`;
 const hTag=(text,cls='')=>`<span class="tag ${cls}">${hEsc(text)}</span>`;
 const hPill=(text,cls='')=>`<span class="pill ${cls}">${hEsc(text)}</span>`;
@@ -26,5 +61,5 @@ const bankSamples=[{name:'大学物理',count:180},{name:'数据结构',count:24
 const typeLabels={single:'单选题',multiple:'多选题',judge:'判断题',fill:'填空题',short:'简答题',essay:'综合大题'};
 function renderQuestionDetail(q){
  const ans=Array.isArray(q.answer)?q.answer.map(x=>typeof x==='number'?String.fromCharCode(65+x):x).join('、'):typeof q.answer==='number'?String.fromCharCode(65+q.answer):typeof q.answer==='boolean'?(q.answer?'正确':'错误'):q.answer;
- return `<div class="detail-content">${hTag(q.typeName)}<h3>${hEsc(q.stem).replace(/\n/g,'<br>')}</h3>${q.image?hButton('image:'+q.id,`<img class="question-image" src="${q.image}" alt="题目附图，点击放大">`,'image-button')+(q.imageIsSourcePage?'<p class="muted">保留 PDF 第 '+q.sourcePage+' 页原图，题目范围可再核对。</p>':''):''}${q.options.length?'<div class="detail-options">'+q.options.map((x,i)=>`<p><b>${String.fromCharCode(65+i)}</b>${hEsc(x)}</p>`).join('')+'</div>':''}<div class="card soft"><b>参考答案</b><p>${hEsc(ans).replace(/\n/g,'<br>')}</p></div><div class="card"><b>解析</b><p>${hEsc(q.analysis)}</p></div><p class="muted">${hEsc(q.bank+' · '+q.chapter)}</p></div>`;
+ return `<div class="detail-content">${hTag(q.typeName)}<h3>${hRich(q.stem)}</h3>${q.image?hButton('image:'+q.id,`<img class="question-image" src="${q.image}" alt="题目附图，点击放大">`,'image-button')+(q.imageIsSourcePage?'<p class="muted">保留 PDF 第 '+q.sourcePage+' 页原图，题目范围可再核对。</p>':''):''}${q.options.length?'<div class="detail-options">'+q.options.map((x,i)=>`<p><b>${String.fromCharCode(65+i)}</b>${hRich(x)}</p>`).join('')+'</div>':''}<div class="card soft"><b>参考答案</b><p>${hRich(ans)}</p></div><div class="card"><b>解析</b><p>${hRich(q.analysis)}</p></div><p class="muted">${hEsc(q.bank+' · '+q.chapter)}</p></div>`;
 }

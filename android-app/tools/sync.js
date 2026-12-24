@@ -23,18 +23,18 @@ function normalizeSeedFiles(data) {
   function aboutSheetHtml(variant) {
     const qr = `<img src="${ABOUT.qr}" alt="微信二维码">`;
     if (variant === 'about') return `<div class="about-head"><img class="about-logo" src="${v6Assets.logo}" alt=""><div class="about-head-copy"><div class="b">${ABOUT.name}</div><div class="small">版本 ${ABOUT.version} · 本地优先</div></div></div><p class="about-intro">${ABOUT.intro}</p><div class="about-kv"><span class="k">作者</span><span class="v">${ABOUT.author}</span></div><div class="about-kv"><span class="k">项目地址</span><span class="v link">${ABOUT.link}</span>${hButton('set:copyLink', '复制', 'mini-btn')}</div>`;
-    if (variant === 'feedback') return `<div class="about-fb"><div class="about-qr">${qr}</div><div class="about-fb-copy"><b class="b">微信二维码</b><p>扫码添加好友，备注「刷题反馈」，会尽快回复。</p></div></div><div class="about-qq"><div class="about-qq-copy"><span class="small">QQ 群号</span><div class="qq-num">${ABOUT.qq}</div></div>${hButton('set:copyQQ', '复制群号', 'mini-btn')}</div><p class="muted about-reserve">微信扫码添加好友，或加入 QQ 群交流反馈。</p>`;
-    if (variant === 'link') return `<p class="muted about-note">项目源码、更新说明与模板文件都放在这里（预留地址，发布前替换）。</p><div class="about-linkbox">${ABOUT.linkFull}</div>${hButton('set:copyLink', '复制项目地址', 'primary about-copy-btn')}`;
-    return `<div class="about-qq"><div class="about-qq-copy"><span class="small">QQ 群号</span><div class="qq-num">${ABOUT.qq}</div></div>${hButton('set:copyQQ', '复制群号', 'mini-btn')}</div><p class="muted about-reserve">加群请备注「刷题反馈」。</p>`;
+    if (variant === 'feedback') return `<div class="about-fb"><div class="about-qr">${qr}</div><div class="about-fb-copy"><b class="b">微信二维码</b><p>扫码添加好友，备注「刷题反馈」，会尽快回复。</p></div></div><div class="about-qq"><div class="about-qq-copy"><span class="small">QQ 群号</span><div class="qq-num">${ABOUT.qq}</div></div>${hButton('set:copyQQ', '复制群号', 'mini-btn')}</div>`;
+    if (variant === 'link') return `<div class="about-linkbox">${ABOUT.linkFull}</div>${hButton('set:copyLink', '复制项目地址', 'primary about-copy-btn')}`;
+    return `<div class="about-qq"><div class="about-qq-copy"><span class="small">QQ 群号</span><div class="qq-num">${ABOUT.qq}</div></div>${hButton('set:copyQQ', '复制群号', 'mini-btn')}</div>`;
   }
   function aboutBlock() {
-    const toggle = hButton('set:aboutToggle', `<i>${hIcon('chat', 20)}</i><b>关于我们与建议反馈</b><span>${aboutOpen ? '收起' : '版本 ' + ABOUT.version}</span><span class="a04-chev">${hIcon('next', 15)}</span>`, 'pref-row a04-toggle' + (aboutOpen ? ' open' : ''));
-    if (!aboutOpen) return `<h4>关于与反馈</h4>${toggle}`;
-    const big = hButton('set:aboutSheet', `<img class="a04-logo" src="${v6Assets.logo}" alt=""><span class="bc"><b class="b">${ABOUT.name}</b><small class="small">v${ABOUT.version} · ${ABOUT.tagline}</small></span><span class="go">关于我们 ›</span>`, 'a04-tile big');
+    const mother = hButton('set:aboutToggle', `<img class="a04-logo" src="${v6Assets.logo}" alt=""><span class="bc"><b class="b">${ABOUT.name}</b><small class="small">v${ABOUT.version} · ${ABOUT.tagline}</small></span><span class="go">关于我们<i class="a04-chev-s">${hIcon('next', 14)}</i></span>`, 'a04-mother' + (aboutOpen ? ' open' : ''));
+    if (!aboutOpen) return `<h4>关于与反馈</h4>${mother}`;
+    const about = hButton('set:aboutSheet', `<span class="corner">›</span><span class="a04-ic">${hIcon('book', 18)}</span><span class="a04-tile-copy"><b class="b">关于我们</b><small class="small">简介 · 作者 · 版本</small></span>`, 'a04-tile');
     const fb = hButton('set:fbSheet', `<span class="corner">›</span><span class="a04-ic">${hIcon('qr', 18)}</span><span class="a04-tile-copy"><b class="b">建议与反馈</b><small class="small">微信二维码 · 扫码添加</small></span>`, 'a04-tile');
     const link = hButton('set:linkSheet', `<span class="corner">›</span><span class="a04-ic">${hIcon('link', 18)}</span><span class="a04-tile-copy"><b class="b">项目地址</b><small class="small">GitHub · 复制链接</small></span>`, 'a04-tile');
-    const qq = hButton('set:qqSheet', `<span class="a04-ic">${hIcon('chat', 18)}</span><span class="a04-tile-copy bc"><b class="b">加入 QQ 群</b><small class="small">群号 ${ABOUT.qq}</small></span><span class="mini-btn" data-act="set:copyQQ">复制</span>`, 'a04-tile wide');
-    return `<h4>关于与反馈</h4>${toggle}<div class="a04-grid">${big}${fb}${link}${qq}</div>`;
+    const qq = hButton('set:qqSheet', `<span class="corner">›</span><span class="a04-ic">${hIcon('chat', 18)}</span><span class="a04-tile-copy"><b class="b">加入 QQ 群</b><small class="small">群号 ${ABOUT.qq}</small></span>`, 'a04-tile');
+    return `<h4>关于与反馈</h4>${mother}<div class="a04-grid">${about}${fb}${link}${qq}</div>`;
   }
   /* 与模板复制相同的剪贴板写入，供设置页“关于与反馈”复用 */
   function aboutCopy(text) {
@@ -122,7 +122,7 @@ function normalizeSeedFiles(data) {
     const weight = String(q.stem || '').length + optCount * 62 + (q.imageIds || []).length * 150 + (q.type === 'fill' ? (q.answer || []).length * 42 : 0);
     const fit = weight > 620 ? 'tight' : weight > 420 ? 'compact' : '';
     const fontSize = fit === 'tight' ? Math.max(14, baseFont - 3) : fit === 'compact' ? Math.max(15, baseFont - 1) : baseFont;
-    const body = `<div class="study-progress-text"><span><b>${String(s.pos + 1).padStart(2, '0')}</b> / ${s.order.length} 题</span>${s.mode === 'exam' ? '<b id="study-timer">' + studyTimerText(s) + '</b>' : '<span>' + (s.mode === 'memory' ? '答案已展开，可直接自评' : '左右滑动切题') + '</span>'}</div><div class="study-progress"><i style="width:${100 * (s.pos + 1) / s.order.length}%"></i></div><div class="study-type">${hTag(studyTypeNames[q.type])}<span>${hEsc(q.chapter || '全部章节')}</span></div><h2 class="study-stem" style="font-size:${fontSize}px">${hEsc(q.stem).replace(/\n/g, '<br>')}</h2>${studyImages(q, s)}${q.type === 'multiple' && s.mode !== 'memory' ? '<p class="study-instruction">本题可选多项，选好后提交。</p>' : ''}${studyAnswerArea(q, s)}${studyReference(q, s)}`;
+    const body = `<div class="study-progress-text"><span><b>${String(s.pos + 1).padStart(2, '0')}</b> / ${s.order.length} 题</span>${s.mode === 'exam' ? '<b id="study-timer">' + studyTimerText(s) + '</b>' : '<span>' + (s.mode === 'memory' ? '答案已展开，可直接自评' : '左右滑动切题') + '</span>'}</div><div class="study-progress"><i style="width:${100 * (s.pos + 1) / s.order.length}%"></i></div><div class="study-type">${hTag(studyTypeNames[q.type])}<span>${hEsc(q.chapter || '全部章节')}</span></div><h2 class="study-stem" style="font-size:${fontSize}px">${hRich(q.stem)}</h2>${studyImages(q, s)}${q.type === 'multiple' && s.mode !== 'memory' ? '<p class="study-instruction">本题可选多项，选好后提交。</p>' : ''}${studyAnswerArea(q, s)}${studyReference(q, s)}`;
     return `<div class="study-page"><div class="study-question-body ${fit}">${body}</div><footer class="study-bottom"><div class="study-tools">${hButton('pq:favorite', hIcon('star', 15) + (r.favorite ? ' 已收藏' : ' 收藏'), r.favorite ? 'active' : '')}${hButton('pq:uncertain', hIcon('help', 15) + (r.uncertain ? ' 不确定' : ' 不确定'), r.uncertain ? 'active' : '')}${hButton('pq:note', hIcon('edit', 15) + (r.note ? ' 已记笔记' : ' 笔记'))}${hButton('pq:settings', hIcon('settings', 15) + ' 设置')}${hButton('pq:card', hIcon('grid', 15) + ' 答题卡')}</div>${primary}<div class="study-prev-next">${hButton('pq:prev', '‹ 上一题', s.pos === 0 ? 'disabled' : '')}<span class="study-pos">${s.pos + 1} / ${s.order.length}</span>${hButton(last ? (s.mode === 'exam' ? 'pq:handin' : 'pq:finishPractice') : 'pq:next', last ? '结束 ›' : '下一题 ›', '')}</div></footer></div>`;
   };
 
@@ -176,12 +176,12 @@ function normalizeSeedFiles(data) {
   };
 
   /* ---------- AI：取消题目数量/资料上限 + 核对页改为表单分类多选 ---------- */
-  const TASK_NAMES = { both: '核对答案并补缺失解析', answers: '只核对答案', missing: '只补充缺失解析' };
-  const TASK_DESCS = { both: '核对参考答案，只给缺失解析的题补充解析', answers: '只核对参考答案，解析保持原样', missing: '只补充缺失解析，参考答案保持原样' };
+  const TASK_NAMES = { both: '核对答案并补缺失解析', answers: '只核对答案', missing: '只补充缺失解析', fillanswer: 'AI 补缺失答案' };
+  const TASK_DESCS = { both: '核对参考答案，只给缺失解析的题补充解析', answers: '只核对参考答案，解析保持原样', missing: '只补充缺失解析，参考答案保持原样', fillanswer: '为缺答案的题独立作答并生成参考答案（采纳后才写入题库）' };
   const isReadyQ = (q) => { try { return typeof im6QuestionReady === 'function' ? im6QuestionReady(q) : q.ready !== false; } catch (e) { return q.ready !== false; } };
   const groupQuestions = (bank, key) => {
     const parts = String(key || '').split(':'), kind = parts[0], arg = parts.slice(1).join(':'), qs = bank.questions || [];
-    if (kind === 'status') { if (arg === 'all') return qs; if (arg === 'pending') return qs.filter((q) => !isReadyQ(q)); if (arg === 'noanalysis') return qs.filter((q) => isReadyQ(q) && !String(q.analysis || '').trim()); if (arg === 'complete') return qs.filter((q) => isReadyQ(q) && String(q.analysis || '').trim()); }
+    if (kind === 'status') { if (arg === 'all') return qs; if (arg === 'pending') return qs.filter((q) => !isReadyQ(q)); if (arg === 'answer') return qs.filter((q) => typeof ai6NeedsAnswer === 'function' && ai6NeedsAnswer(q)); if (arg === 'noanalysis') return qs.filter((q) => isReadyQ(q) && !String(q.analysis || '').trim()); if (arg === 'complete') return qs.filter((q) => isReadyQ(q) && String(q.analysis || '').trim()); }
     if (kind === 'type') return qs.filter((q) => q.type === arg);
     if (kind === 'chapter') return qs.filter((q) => (q.chapter || '全部章节') === arg);
     return [];
@@ -190,20 +190,23 @@ function normalizeSeedFiles(data) {
     const ids = ai6Audit.ids || [];
     const make = (key, label) => { const qs = groupQuestions(bank, key), count = qs.length; let selected = 0; qs.forEach((q) => { if (ids.includes(q.id)) selected++; }); return { key, label, count, selected, on: count > 0 && selected === count, partial: selected > 0 && selected < count }; };
     const groups = [];
-    const statusItems = [make('status:all', '全部题目'), make('status:pending', '缺答案 / 待处理'), make('status:noanalysis', '缺解析'), make('status:complete', '已完整')].filter((x) => x.count > 0);
+    const statusItems = [make('status:all', '全部题目'), make('status:answer', '缺答案'), make('status:pending', '缺答案 / 待处理'), make('status:noanalysis', '缺解析'), make('status:complete', '已完整')].filter((x) => x.count > 0);
     if (statusItems.length) groups.push({ key: 'status', title: '按状态', items: statusItems });
     const typeItems = Object.keys(IM6_TYPE_NAMES).map((k) => make('type:' + k, IM6_TYPE_NAMES[k])).filter((x) => x.count > 0);
     if (typeItems.length) groups.push({ key: 'type', title: '按题型', items: typeItems });
     const chapters = [];
     bank.questions.forEach((q) => { const c = q.chapter || '全部章节'; if (chapters.indexOf(c) < 0) chapters.push(c); });
-    if (chapters.length) groups.push({ key: 'chapter', title: '按章节', items: chapters.map((c) => make('chapter:' + c, c)) });
+    if (chapters.length > 1) {
+      const ordered = chapters.filter((c) => c !== '全部章节').concat(chapters.indexOf('全部章节') >= 0 ? ['全部章节'] : []);
+      groups.push({ key: 'chapter', title: '按章节', items: ordered.map((c) => make('chapter:' + c, c)) });
+    }
     return groups;
   };
   startAIAudit = function (bankId) {
     cancelAIWork();
     const bank = bankById(bankId);
     if (!bank) return showToast('这份题库已不存在');
-    ai6Audit = { bankId, mode: 'both', ids: bank.questions.map((q) => q.id), items: [], busy: false, error: '' };
+    ai6Audit = { bankId, mode: 'both', ids: bank.questions.map((q) => q.id), items: [], busy: false, error: '', warning: '', progress: null };
     navigate('aiAudit', { bankId });
   };
   renderAIAudit = function () {
@@ -213,14 +216,21 @@ function normalizeSeedFiles(data) {
     let host = '';
     try { host = new URL(ai6Session.baseUrl).host; } catch (e) { host = ai6Session.baseUrl || ''; }
     const modelInfo = (ai6Session.model || '未配置模型') + (host ? ' · ' + host : '');
+    const selectedQs = bank.questions.filter((q) => (ai6Audit.ids || []).includes(q.id));
+    const effective = (ai6Audit.mode === 'fillanswer' ? selectedQs.filter((q) => typeof ai6NeedsAnswer === 'function' && ai6NeedsAnswer(q)) : selectedQs).length;
+    const isFill = ai6Audit.mode === 'fillanswer';
     let body = '';
-    if (ai6Audit.busy) body = `<div class="im6-busy"><i></i><h2>正在核对所选题目</h2><p>只发送你选择的内容，原题暂不改变。</p>${hButton('ai:cancel', '取消本次操作', 'outline')}</div>`;
-    else if (ai6Audit.items.length) body = `<div class="card soft"><b>${ai6Audit.items.length} 条候选建议</b><p>未采纳内容不改变原题。一次采纳全部建议同样需要你确认。</p></div>${hButton('ai:adoptAll', '一键采纳所有有效建议', 'primary')}<div class="stack im6-caption">${ai6Audit.items.map((it, i) => { const q = findQuestion(it.id); return `<article class="ai6-card"><div class="row between">${hTag(IM6_TYPE_NAMES[q?.type] || '题目')}<small>${it.accepted ? '已采纳' : '待确认'}</small></div><h3>${hEsc(q?.stem || '原题已删除')}</h3><div class="ai6-compare"><div><small>当前答案</small><p>${hEsc(ai6Answer(it.original))}</p></div><div><small>建议答案</small><p>${hEsc(ai6Answer(it.candidate))}</p></div></div><p class="muted">${hEsc(it.note)}</p>${it.candidate.analysis !== it.original.analysis ? `<div class="card soft"><b>候选解析</b><p>${hEsc(it.candidate.analysis)}</p></div>` : ''}${!it.accepted ? hButton('ai:adopt:' + i, '核实后采纳这题', 'secondary') : ''}</article>`; }).join('')}</div>${hButton('ai:auditReset', '重新选择任务与范围', 'outline')}`;
-    else {
+    if (ai6Audit.busy) {
+      const pr = ai6Audit.progress;
+      body = `<div class="im6-busy">${pr ? `<div class="ai-prog"><div class="ai-prog-top"><b>已返回 ${pr.parsed} / ${pr.total} 题</b><span class="ai-prog-badge${pr.issues ? ' warn' : ''}">异常 ${pr.issues} 项</span></div><div class="ai-prog-track"><i style="width:${pr.percent}%"></i></div><div class="ai-prog-foot"><span>${hEsc(pr.hint || pr.label || '正在处理…')}</span><span>${pr.percent}%</span></div></div>` : '<i></i>'}<h2>${isFill ? '正在为缺答案题目生成答案' : '正在核对所选题目'}</h2><p>${isFill ? '仅发送所选范围中缺答案的题目，生成建议后由你确认才写入。' : '只发送你选择的内容，原题暂不改变。'}</p>${hButton('ai:cancel', '取消本次操作', 'outline')}</div>`;
+    } else if (ai6Audit.items.length) {
+      body = `<div class="card soft"><b>${ai6Audit.items.length} 条候选建议</b><p>未采纳内容不改变原题。一次采纳全部建议同样需要你确认。</p></div>${ai6Audit.warning ? `<div class="demo-note">${hEsc(ai6Audit.warning)}</div>` : ''}${hButton('ai:adoptAll', '一键采纳所有有效建议', 'primary')}<div class="stack im6-caption">${ai6Audit.items.map((it, i) => { const q = findQuestion(it.id); return `<article class="ai6-card"><div class="row between">${hTag(IM6_TYPE_NAMES[q?.type] || '题目')}<small>${it.accepted ? '已采纳' : '待确认'}</small></div><h3>${hRich(q?.stem || '原题已删除')}</h3><div class="ai6-compare"><div><small>当前答案</small><p>${hRich(ai6Answer(it.original))}</p></div><div><small>建议答案</small><p>${hRich(ai6Answer(it.candidate))}</p></div></div><p class="muted">${hEsc(it.note)}</p>${it.candidate.analysis !== it.original.analysis ? `<div class="card soft"><b>候选解析</b><p>${hRich(it.candidate.analysis)}</p></div>` : ''}${!it.accepted ? hButton('ai:adopt:' + i, '核实后采纳这题', 'secondary') : ''}</article>`; }).join('')}</div>${hButton('ai:auditReset', '重新选择任务与范围', 'outline')}`;
+    } else {
       const groups = auditGroups(bank);
-      body = `<div class="form-panel"><div class="form-panel-head"><div><div class="b">${hEsc(bank.name)}</div><div class="small">${bank.questions.length} 道题 · ${aiReady() ? 'AI 已测试' : '发送前需配置并测试 AI'}</div></div><span class="tag">已选 ${ai6Audit.ids.length} 题</span></div><div class="form-cat-title">核对内容</div>${Object.keys(TASK_NAMES).map((mode) => hButton('ai:task:' + mode, `<span class="radio-mark ${ai6Audit.mode === mode ? 'on' : ''}"><i></i></span><span class="form-radio-copy"><span class="b">${TASK_NAMES[mode]}</span><span class="small">${TASK_DESCS[mode]}</span></span>`, 'form-radio' + (ai6Audit.mode === mode ? ' on' : ''))).join('')}<div class="form-group-head"><div class="form-cat-title">题目范围</div><div class="form-group-actions">${hButton('ai:selectAll', '全选', 'form-group-actions-btn')}${hButton('ai:clear', '清空', 'form-group-actions-btn')}</div></div><div class="form-hint">按分类多选，已选 ${ai6Audit.ids.length} / ${bank.questions.length} 题；再点一次可取消整类。</div>${groups.map((g) => `<div class="form-cat"><div class="form-cat-title">${g.title}</div><div class="form-chips">${g.items.map((it) => hButton('ai:group:' + it.key, `<span class="chip-check">${it.on ? '✓' : it.partial ? '–' : ''}</span><span class="chip-copy"><span class="chip-label">${hEsc(it.label)}</span><span class="chip-count">${it.selected}/${it.count}</span></span>`, 'form-chip' + (it.on ? ' on' : it.partial ? ' partial' : ''))).join('')}</div></div>`).join('')}</div>${ai6Audit.error ? `<div class="state-error im6-caption">${hEsc(ai6Audit.error)}</div>` : ''}<div class="stack form-submit">${hButton('ai:auditConfirm', '确认并核对（' + ai6Audit.ids.length + ' 题）', 'primary')}<p class="muted form-note">将发送所选题目给 ${hEsc(modelInfo)}，可能产生 API 费用；原题不自动覆盖，结果逐题确认后采纳。</p></div>`;
+      const confirmLabel = isFill ? ('确认并为缺答案题目生成答案（' + effective + ' 题）') : ('确认并核对（' + effective + ' 题）');
+      body = `<div class="form-panel"><div class="form-panel-head"><div><div class="b">${hEsc(bank.name)}</div><div class="small">${bank.questions.length} 道题 · ${aiReady() ? 'AI 已测试' : '发送前需配置并测试 AI'}</div></div><span class="tag">已选 ${ai6Audit.ids.length} 题</span></div><div class="form-cat-title">核对内容</div>${Object.keys(TASK_NAMES).map((mode) => hButton('ai:task:' + mode, `<span class="radio-mark ${ai6Audit.mode === mode ? 'on' : ''}"><i></i></span><span class="form-radio-copy"><span class="b">${TASK_NAMES[mode]}</span><span class="small">${TASK_DESCS[mode]}</span></span>`, 'form-radio' + (ai6Audit.mode === mode ? ' on' : ''))).join('')}<div class="form-group-head"><div class="form-cat-title">题目范围</div><div class="form-group-actions">${hButton('ai:selectAll', '全选', 'form-group-actions-btn')}${hButton('ai:clear', '清空', 'form-group-actions-btn')}</div></div>${groups.map((g) => `<div class="form-cat"><div class="form-cat-title">${g.title}</div><div class="form-chips">${g.items.map((it) => hButton('ai:group:' + it.key, `<span class="chip-check">${it.on ? '✓' : it.partial ? '–' : ''}</span><span class="chip-copy"><span class="chip-label">${hEsc(it.label)}</span><span class="chip-count">${it.selected}/${it.count}</span></span>`, 'form-chip' + (it.on ? ' on' : it.partial ? ' partial' : ''))).join('')}</div></div>`).join('')}</div>${ai6Audit.warning ? `<div class="demo-note">${hEsc(ai6Audit.warning)}</div>` : ''}${ai6Audit.error ? `<div class="state-error im6-caption">${hEsc(ai6Audit.error)}</div>` : ''}<div class="stack form-submit">${hButton('ai:auditConfirm', confirmLabel, 'primary')}</div>`;
     }
-    return `<div class="v5-page"><div class="page-head"><div class="eyebrow">题库管理 · AI</div><h1>核对与补解析</h1><p>${hEsc(TASK_NAMES[ai6Audit.mode])}</p></div>${body}</div>`;
+    return `<div class="v5-page"><div class="page-head"><div class="eyebrow">题库管理 · AI</div><h1>AI 核对与补全</h1><p>${hEsc(TASK_NAMES[ai6Audit.mode] || '')}</p></div>${body}</div>`;
   };
   const toggleAuditGroup = (key) => {
     const bank = ai6AuditBank(); if (!bank) return;
@@ -242,24 +252,9 @@ function normalizeSeedFiles(data) {
       const source = s.sourceAssetIds.find((id) => app.assets[id]?.mime === 'application/pdf');
       return openSheet('继续处理已保存草稿', `<p class="muted">题目与配图已经保存。${source ? '可重新读取保留的 PDF 再继续 AI 整理。' : '可手动修正，或重新选择原文件做 AI 整理。'}</p>${source ? hButton('ai:reloadSource', '重新读取原 PDF', 'primary') : hButton('im:pick', '选择原资料', 'primary')}${hButton('im:issues:0', '手动处理草稿', 'secondary')}`);
     }
-    if (assets.length && !ai6Session.vision) return openSheet('资料包含图片或 PDF 原页', `<p class="muted">请配置支持图片输入的模型。也可明确选择只整理文字，原图仍保留，图文关系需自行核对。</p>${hButton('ai:settings', '修改模型配置', 'primary')}${s.raw.trim() ? hButton('ai:importText', '仅整理文字，图片不参与识别', 'secondary') : ''}`);
+    if (assets.length && !ai6Session.vision) return openSheet('资料包含图片或含图原页', `<p class="muted">请配置支持图片输入的模型。也可明确选择只整理文字，原图仍保留，图文关系需自行核对。</p>${hButton('ai:settings', '修改模型配置', 'primary')}${s.raw.trim() ? hButton('ai:importText', '仅整理文字，图片不参与识别', 'secondary') : ''}`);
+    if (assets.length > 12 || (s.kind === 'pdf' && (s.visionTotal || 0) > 12)) return openSheet('含图页面较多', `<p class="muted">仅含文字的页面不受影响；单次最多发送 12 页含图页面或 12 张图片。请按章节拆分，不会截断后发送。</p>${hButton('im:pick', '选择拆分后的资料', 'primary')}${s.raw.trim() ? hButton('ai:importText', '仅整理文字，图片暂不识别', 'secondary') : ''}`);
     return ai6ConfirmImport(false);
-  };
-  ai6ImportRun = async function () {
-    if (!aiReady()) return ai6ConfigGate('import');
-    const s = importCtx, assets = s.aiTextOnly ? [] : ai6ImportAssets();
-    const job = ai6Start('import'), generation = im6Generation;
-    s.method = 'ai'; s.step = 'working'; closeSheet(); renderApp();
-    try {
-      const content = [{ type: 'text', text: '请把复习资料整理为严格JSON对象 {questions:[{type:single|multiple|judge|fill|short|essay,stem,options:[],answer,analysis,chapter,tags:[],imageIds:[]}]}。单选答案用0起始索引，多选用索引数组，判断用布尔，填空用每空字符串数组，简答和综合大题用参考答案字符串。缺少或无法确认答案设null，不猜测。独立题目不合并，综合题保留小问。图片按img1,img2...引用。仅返回JSON。\n来源文字\n' + s.raw }].concat(assets.map((a) => ({ type: 'image_url', image_url: { url: a.url } })));
-      const text = await ai6Fetch([{ role: 'system', content: '谨慎整理用户资料，不编造缺失答案。仅返回严格JSON。' }, { role: 'user', content }], job);
-      if (!ai6Active(job) || importCtx !== s || generation !== im6Generation) return;
-      const p = ai6Json(text), list = Array.isArray(p) ? p : p.questions;
-      if (!Array.isArray(list) || !list.length) throw Error('结果需包含候选题');
-      for (const a of assets) s.imageAliases[a.id] = a.assetId;
-      const records = list.map((q, i) => im6NormalizeQ(q, i));
-      ai6Done(job); im6SetResults(records);
-    } catch (e) { if (ai6Job !== job || job.identity !== ai6Identity() || importCtx !== s || generation !== im6Generation) return; ai6Done(job); s.step = 'failed'; s.error = e.message; renderApp(); }
   };
   ai6ConfirmAudit = function () {
     const bank = ai6AuditBank();
@@ -268,43 +263,19 @@ function normalizeSeedFiles(data) {
     if (!aiReady()) return ai6ConfigGate('audit:' + bank.id);
     ai6AuditRun();
   };
-  ai6AuditRun = async function () {
-    const bank = ai6AuditBank(); if (!bank) return; if (!aiReady()) return ai6ConfigGate('audit:' + bank.id);
-    const ids = ai6Audit.ids.filter((id) => bank.questions.some((q) => q.id === id)), mode = ai6Audit.mode, qs = bank.questions.filter((q) => ids.includes(q.id));
-    if (!qs.length) return showToast('请至少选择一道题');
-    const job = ai6Start('audit'), state = ai6Audit, snapshots = new Map(qs.map((q) => [q.id, JSON.stringify(q)]));
-    state.busy = true; state.error = ''; closeSheet(); renderApp();
-    try {
-      const task = mode === 'answers' ? '仅核对答案，解析保持原样。' : mode === 'missing' ? '仅补缺失解析，答案保持原样。' : '核对答案，只有缺失解析才补充。';
-      const payload = qs.map((q) => ({ id: q.id, type: q.type, stem: q.stem, options: q.options, answer: q.answer, analysis: q.analysis }));
-      const raw = await ai6Fetch([{ role: 'system', content: '谨慎核对学科习题，不能确认时保留原答案，在note说明疑点。仅返回严格JSON。' }, { role: 'user', content: task + '请返回 {items:[{id,answer,analysis,note}]}，必须每题都返回，id保持原样，不更改题干和选项。答案类型保持与原题一致。\n题目\n' + JSON.stringify(payload) }], job);
-      if (!ai6Active(job) || ai6Audit !== state) return;
-      const parsed = ai6Json(raw), list = Array.isArray(parsed) ? parsed : parsed.items;
-      if (!Array.isArray(list) || list.length !== qs.length) throw Error('模型返回题目数量不一致，原题没有变化');
-      const seen = new Set();
-      state.items = list.map((r) => {
-        if (typeof r.id !== 'string' || !snapshots.has(r.id) || seen.has(r.id)) throw Error('模型返回题目标识错误，原题没有变化');
-        seen.add(r.id);
-        const original = JSON.parse(snapshots.get(r.id)), candidate = { ...original, answer: mode === 'missing' ? original.answer : r.answer, analysis: mode === 'answers' || original.analysis.trim() ? original.analysis : String(r.analysis || '') };
-        candidate.ready = im6QuestionReady(candidate);
-        if (!candidate.ready) throw Error('模型返回了无效答案，原题没有变化');
-        return { id: r.id, revision: original.revision, snapshot: snapshots.get(r.id), original, candidate, note: String(r.note || '模型未提供依据，请对照资料核实。'), accepted: false };
-      });
-      state.busy = false; ai6Done(job); renderApp();
-    } catch (e) { if (ai6Job !== job || job.identity !== ai6Identity() || ai6Audit !== state) return; ai6Done(job); state.busy = false; state.error = e.message; renderApp(); }
-  };
   aiAction = function (action) {
     if (!action.startsWith('ai:')) return false;
     const [, cmd, value] = action.split(':');
     if (cmd === 'settings') { closeSheet(); navigate('ai'); return true; }
-    if (cmd === 'save') { try { ai6ReadConfig(); ai6Notice = aiReady() ? '本次配置测试仍有效。' : '配置保留在本次页面，请测试连接。'; renderApp(); showToast('配置已保留在本次页面'); } catch (e) { showToast(e.message); } return true; }
+    if (cmd === 'save') { try { ai6ReadConfig(); ai6ClearSaved(); ai6Session.tested = false; ai6Session.testedIdentity = ''; ai6Notice = '已设为仅本次使用：关闭 App 后配置不会保留。'; renderApp(); showToast('仅本次使用，不会保存'); } catch (e) { showToast(e.message); } return true; }
+    if (cmd === 'forget') { ai6ClearSaved(); Object.assign(ai6Session, { baseUrl: AI6_DEFAULT_URL, model: '', key: '', vision: false, tested: false, testedIdentity: '', testedAt: 0 }); ai6Notice = '已清除本机保存的配置。'; renderApp(); showToast('已清除保存的配置'); return true; }
     if (cmd === 'test') return ai6Test().then(() => true);
-    if (cmd === 'continue') { if (ai6Pending === 'import') { navigate('import', {}, { importPrepared: true }); beginAIImport(); } else if (ai6Pending.startsWith('audit:')) startAIAudit(ai6Pending.split(':')[1]); return true; }
-    if (cmd === 'cancel') { cancelAIWork(); if (importCtx.step === 'working') importCtx.step = 'selected'; closeSheet(); renderApp(); showToast('已取消，原数据保持不变'); return true; }
+    if (cmd === 'continue') { if (ai6Pending === 'import') { navigate('import', {}, { importPrepared: true }); beginAIImport(); } else if (ai6Pending === 'importfill') { const d = im6Draft(); if (d) { if (ui.screen !== 'import') navigate('import', {}, { importPrepared: true }); ai6FillDraft(d, 'import'); } } else if (ai6Pending.startsWith('draftfill:')) { const did = ai6Pending.slice(10), d = app.drafts.find((x) => x.id === did); if (d) { if (ui.screen !== 'questions' || ui.params.draftId !== did) navigate('questions', { draftId: did }, { force: true }); ai6FillDraft(d, 'draft'); } } else if (ai6Pending.startsWith('audit:')) startAIAudit(ai6Pending.split(':')[1]); return true; }
+    if (cmd === 'cancel') { const hadFill = !!(ai6Fill && ai6Fill.busy); if (ai6Audit.busy) ai6Audit.warning = '已取消本次操作，原题没有变化。'; cancelAIWork(); ai6Progress = null; if (importCtx.step === 'working') importCtx.step = 'selected'; closeSheet(); renderApp(); showToast(hadFill ? '已取消补答案，内容未改变' : '已取消，原数据保持不变'); return true; }
     if (cmd === 'importText') { ai6ConfirmImport(true); return true; }
     if (cmd === 'importRun') return ai6ImportRun().then(() => true);
     if (cmd === 'reloadSource') { const id = importCtx.sourceAssetIds.find((id) => app.assets[id]?.mime === 'application/pdf'); if (id) { const data = assetUrl(id), binary = atob(data.split(',')[1]), bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0)), file = new File([bytes], importCtx.fileName, { type: 'application/pdf' }); closeSheet(); return im6ChooseFile(file).then(() => { beginAIImport(); return true; }); } return true; }
-    if (cmd === 'task') { if (['both', 'answers', 'missing'].includes(value)) { ai6Audit.mode = value; ai6Audit.items = []; renderApp(); } return true; }
+    if (cmd === 'task') { if (['both', 'answers', 'missing', 'fillanswer'].includes(value)) { const st = ai6Audit; st.mode = value; st.items = []; st.error = ''; st.warning = ''; if (value === 'fillanswer') { const bank = ai6AuditBank(); if (bank) { const need = bank.questions.filter((q) => typeof ai6NeedsAnswer === 'function' && ai6NeedsAnswer(q)).map((q) => q.id); if (need.length && !(st.ids || []).some((id) => need.includes(id))) st.ids = need; } } renderApp(); } return true; }
     if (cmd === 'group') { toggleAuditGroup(value); return true; }
     if (cmd === 'selectAll') { const bank = ai6AuditBank(); if (bank) { ai6Audit.ids = bank.questions.map((q) => q.id); renderApp(); } return true; }
     if (cmd === 'clear') { ai6Audit.ids = []; renderApp(); return true; }
@@ -728,15 +699,21 @@ function normalizeSeedFiles(data) {
     const optionOk = opts.length >= 2 && opts.length <= 8 && opts.every((o) => typeof o === 'string' && o.trim());
     if (issue === 'pending') return !issueReady(q);
     if (issue === 'dup') return !!(ctx && ctx.dup && ctx.dup[q.id]);
+    if (issue === 'figure') return q.figurePending === true;
     if (issue === 'options') return (q.type === 'single' || q.type === 'multiple') && !optionOk;
-    if (issue === 'answer') {
-      if (q.type === 'single') return optionOk && !(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < opts.length);
-      if (q.type === 'multiple') return optionOk && !(Array.isArray(q.answer) && q.answer.length > 0 && q.answer.every((x) => Number.isInteger(x) && x >= 0 && x < opts.length));
-      if (q.type === 'judge') return typeof q.answer !== 'boolean';
-      if (q.type === 'fill') return !(Array.isArray(q.answer) && q.answer.length > 0 && q.answer.every((v) => (typeof v === 'string' && v.trim()) || (Array.isArray(v) && v.length > 0 && v.every((a) => typeof a === 'string' && a.trim()))));
+    if (issue === 'missing' || issue === 'bad') {
+      const a = q.answer;
+      const blank = (v) => v === null || v === undefined || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && (v.length === 0 || v.every(blank)));
+      if ((q.type === 'short' || q.type === 'essay') && q.emptyAccepted === true) return false;
+      if (blank(a)) return issue === 'missing';
+      if (issue === 'missing') return false;
+      if (q.type === 'single') { if (!optionOk) return false; return !(Number.isInteger(a) && a >= 0 && a < opts.length); }
+      if (q.type === 'multiple') { if (!optionOk) return false; return !(Array.isArray(a) && a.length > 0 && new Set(a).size === a.length && a.every((x) => Number.isInteger(x) && x >= 0 && x < opts.length)); }
+      if (q.type === 'judge') return typeof a !== 'boolean';
+      if (q.type === 'fill') return !(Array.isArray(a) && a.length > 0 && a.every((v) => (typeof v === 'string' && v.trim()) || (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string' && x.trim()))));
+      if (q.type === 'short' || q.type === 'essay') return typeof a !== 'string';
       return false;
     }
-    if (issue === 'empty') return (q.type === 'short' || q.type === 'essay') && !String(q.answer || '').trim();
     return true;
   };
   const qFiltered = () => {
@@ -841,7 +818,7 @@ function normalizeSeedFiles(data) {
         const actions = searchBatch
           ? hButton('qs:edit:' + q.id, hIcon('edit', 16), 'search-act edit')
           : hButton('qs:answer:' + q.id, '答题', 'search-act answer') + hButton('qs:edit:' + q.id, hIcon('edit', 15), 'search-act') + hButton('qs:remove:' + q.id, hIcon('trash', 15), 'search-act danger');
-        const main = hButton(searchBatch ? 'qs:toggle:' + q.id : 'qs:detail:' + q.id, `<span class="search-meta">${hTag(typeName)}<span class="small muted">${hEsc(bank.name)} · 第 ${number} 题</span></span><b class="search-result-stem">${hEsc(q.stem || '（空题干）')}</b><small class="muted">${hEsc(q.chapter || '全部章节')}</small>`, 'search-result-main');
+        const main = hButton(searchBatch ? 'qs:toggle:' + q.id : 'qs:detail:' + q.id, `<span class="search-meta">${hTag(typeName)}<span class="small muted">${hEsc(bank.name)} · 第 ${number} 题</span></span><b class="search-result-stem">${hRich(q.stem || '（空题干）')}</b><small class="muted">${hEsc(q.chapter || '全部章节')}</small>`, 'search-result-main');
         return `<div class="search-result${searchBatch ? ' selecting' : ''}${sel ? ' selected' : ''}">${searchBatch ? `<span class="select-dot${sel ? ' on' : ''}" data-act="qs:toggle:${q.id}">${sel ? '✓' : ''}</span>` : ''}${main}${actions}</div>`;
       }).join('');
       const bar = searchBatch ? `<div class="inline-batch-bar"><span class="span">已选 ${selectedCount} 道题</span>${hButton('qs:selectAll', allSelected ? '取消全选' : '全选', 'quiet')}${hButton('qs:batchDelete', '删除所选', 'batch-del' + (selectedCount ? '' : ' disabled'))}</div><div class="batch-tip">勾选搜到的题目，右侧铅笔可逐题编辑；删除会同步清理收藏、错题和练习引用</div>` : '';
@@ -872,7 +849,7 @@ function normalizeSeedFiles(data) {
     const matchText = (q) => [q.stem, q.chapter].concat(q.tags || []).join(' ').toLowerCase().includes(needle);
     const scopeItems = scope.items.filter((q) => (s.type === 'all' || q.type === s.type) && matchText(q));
     const ctx = issueCtx(scope.items);
-    const issueDefs = [['pending', '待补答案'], ['empty', '无参考答案'], ['dup', '疑似重复'], ['options', '选项不完整'], ['answer', '答案异常']];
+    const issueDefs = [['missing', '待补答案'], ['bad', '答案异常'], ['options', '选项不完整'], ['dup', '疑似重复'], ['figure', '配图待处理']];
     const issueChips = issueDefs.map(([key, label]) => ({ key, label, count: scopeItems.filter((q) => hasIssue(q, key, ctx)).length })).filter((x) => x.count > 0);
     const hasIssueFilter = !!(s.issue && s.issue !== 'all' && issueChips.some((x) => x.key === s.issue));
     if (s.issue && s.issue !== 'all' && !hasIssueFilter) s.issue = 'all';
@@ -892,11 +869,29 @@ function normalizeSeedFiles(data) {
       const sel = qSel.has(q.id), ready = issueReady(q);
       const canEmpty = !qBatch && !ready && (q.type === 'short' || q.type === 'essay') && !String(q.answer || '').trim();
       const right = qBatch ? `<span class="q-edit" data-act="edit:open:${q.id}">${hIcon('edit', 16)}</span>` : canEmpty ? `<span class="q-empty-btn" data-act="edit:emptyAnswer:${q.id}">设为空答案</span>` : hIcon('next', 16);
-      return hButton(qBatch ? 'edit:toggle:' + q.id : 'edit:open:' + q.id, `${qBatch ? `<span class="select-dot${sel ? ' on' : ''}">${sel ? '✓' : ''}</span>` : ''}<span class="question-number">${page * 10 + i + 1}</span><span class="question-row-copy"><span>${hTag(typeLabels[q.type])}${q.imageIds && q.imageIds.length ? hTag('含图片') : ''}${q.emptyAccepted === true ? hTag('空答案') : ''}${!ready ? hTag('待补答案', 'warning') : ''}</span><b>${hEsc(q.stem)}</b><small>${hEsc(q.chapter || '全部章节')}</small></span>${right}`, `question-open${qBatch ? ' selecting' : ''}${sel ? ' selected' : ''}`);
+      return hButton(qBatch ? 'edit:toggle:' + q.id : 'edit:open:' + q.id, `${qBatch ? `<span class="select-dot${sel ? ' on' : ''}">${sel ? '✓' : ''}</span>` : ''}<span class="question-number">${page * 10 + i + 1}</span><span class="question-row-copy"><span>${hTag(typeLabels[q.type])}${q.imageIds && q.imageIds.length ? hTag('含图片') : ''}${q.emptyAccepted === true ? hTag('空答案') : ''}${q.figurePending === true ? hTag('待配图', 'warning') : !ready ? hTag('待补答案', 'warning') : ''}</span><b>${hRich(q.stem)}</b><small>${hEsc(q.chapter || '全部章节')}</small></span>${right}`, `question-open${qBatch ? ' selecting' : ''}${sel ? ' selected' : ''}`);
     }).join('') : hEmpty('没有匹配的题目', '调整筛选条件，或新增一道题。');
     const pager = all.length > 10 ? `<div class="row between list-pager">${hButton('edit:page:' + Math.max(0, page - 1), '上一页', 'outline')}<span>${page + 1} / ${pages}</span>${hButton('edit:page:' + Math.min(pages - 1, page + 1), '下一页', 'outline')}</div>` : '';
-    const draftActions = scope.draftId ? `<div class="flow-actions">${hButton('edit:approveDraft:' + scope.draftId, '批准已补齐的题目', 'primary')}<p class="muted">答案未完整的题仍留在草稿。已批准的题可以继续练习。</p></div>` : '';
-    return `<div class="v5-page question-list-page">${head}${top}${filters}${issueBar}${inlineBar}<div class="question-rows">${rows}</div>${pager}${draftActions}</div>`;
+    let draftCard = '', draftFoot = '';
+    if (scope.draftId && scope.items.length) {
+      const did = scope.draftId;
+      const fillBusy = !!(typeof ai6Fill !== 'undefined' && ai6Fill && ai6Fill.busy && ai6Fill.draftId === did);
+      const fillProg = fillBusy && ai6Fill.prog ? ai6Fill.prog : null;
+      const totalCount = scope.items.length;
+      const readyCount = scope.items.filter((q) => issueReady(q)).length;
+      const pendingCount = totalCount - readyCount;
+      const readyPercent = totalCount ? Math.round(readyCount * 100 / totalCount) : 0;
+      const missCount = scope.items.filter((q) => typeof ai6NeedsAnswer === 'function' && ai6NeedsAnswer(q)).length;
+      const emptyCount = scope.items.filter((q) => typeof ai6EmptyPassCandidate === 'function' && ai6EmptyPassCandidate(q)).length;
+      if (fillProg) {
+        draftCard = `<div class="dtc"><div class="dtc-k">AI 正在补齐缺失答案</div><div class="dtc-prog-top"><span class="dtc-prog-n">${fillProg.parsed} / ${fillProg.total} 题</span><span class="dtc-badge">异常 ${fillProg.issues} 项</span></div><div class="dtc-bar"><i style="width:${fillProg.percent}%"></i></div><div class="dtc-prog-foot"><span>${hEsc(fillProg.label || '')}</span><span>${fillProg.percent}%</span></div>${hButton('edit:cancelFill', '取消本次补答案', 'dtc-cancel')}</div>`;
+      } else {
+        const acts = (missCount || emptyCount) ? `<div class="dtc-acts">${missCount ? hButton('edit:aiFill', `<span class="dtc-act-t">AI 补齐缺失答案</span><span class="dtc-act-s">${missCount} 题没有答案</span>`, 'dtc-act') : ''}${emptyCount ? hButton('edit:passEmpty', `<span class="dtc-act-t">简答 / 大题设空答案</span><span class="dtc-act-s">${emptyCount} 题按无需作答处理</span>`, 'dtc-act') : ''}</div>` : '';
+        draftCard = `<div class="dtc"><div class="dtc-k">当前草稿 · 已可入库</div><div class="dtc-big"><b>${readyCount}</b><span> / ${totalCount} 题</span></div><div class="dtc-bar"><i style="width:${readyPercent}%"></i></div><div class="dtc-hint">${pendingCount ? `还有 ${pendingCount} 题未完成，处理完才能入库` : '全部题目已就绪，可以直接批准入库'}</div>${acts}</div>`;
+      }
+      if (readyCount && !fillProg) draftFoot = `<div class="draft-foot">${hButton('edit:approveDraft:' + did, '批准 ' + readyCount + ' 题入库', 'primary')}</div>`;
+    }
+    return `<div class="v5-page question-list-page">${head}${draftCard}${top}${filters}${issueBar}${inlineBar}<div class="question-rows">${rows}</div>${pager}${draftFoot}</div>`;
   };
 
   const __syncRenderApp = renderApp;
@@ -1045,6 +1040,9 @@ function normalizeSeedFiles(data) {
       qBatch = true; qSel.clear(); renderApp(); return true;
     }
     if (cmd === 'batchDone') { resetQBatch(); renderApp(); return true; }
+    if (cmd === 'aiFill') { const did = ui.params && ui.params.draftId, d = app.drafts.find((x) => x.id === did); if (!d) { showToast('这份草稿已不存在'); return true; } if (typeof ai6FillDraft === 'function') ai6FillDraft(d, 'draft'); return true; }
+    if (cmd === 'passEmpty') { const did = ui.params && ui.params.draftId, d = app.drafts.find((x) => x.id === did); if (!d) { showToast('这份草稿已不存在'); return true; } const count = typeof im6PassEmptyDraft === 'function' ? im6PassEmptyDraft(d) : 0; renderApp(); showToast(count ? '已把 ' + count + ' 道简答/大题设为空答案' : '没有需要设为空答案的题'); return true; }
+    if (cmd === 'cancelFill') { if (typeof ai6CancelFill === 'function') ai6CancelFill(); return true; }
     if (cmd === 'toggle') {
       if (!qBatch) return true;
       if (qSel.has(value)) qSel.delete(value); else qSel.add(value);
