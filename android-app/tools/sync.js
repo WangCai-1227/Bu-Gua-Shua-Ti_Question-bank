@@ -17,7 +17,7 @@ function normalizeSeedFiles(data) {
   const ABOUT = {
     name: '不挂刷题', version: '1.0.11', tagline: '把资料变成自己的题库',
     intro: '一款面向课程复习的本地题库工具：把 PDF、Word、Excel 等资料整理成可练习、可背诵的题库，学习记录保存在本机。',
-    author: '旺财', link: 'github.com/WangCai-1227/-', linkFull: 'https://github.com/WangCai-1227/-',
+    author: '旺财', link: 'github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank', linkFull: 'https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank',
     qq: '1141135217', qr: '__ABOUT_QR__'
   };
   function aboutSheetHtml(variant) {

@@ -21,7 +21,7 @@
 </p>
 
 > 本仓库是「不挂刷题」的 Android 客户端源码，不包含微信小程序版本。  
-> 仓库地址：<https://github.com/WangCai-1227/->
+> 仓库地址：<https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank>
 
 **不挂刷题** 把 PDF、Word、Excel、Markdown、TXT、JSON 和常见图片里的复习资料整理成一套能刷、能背、能测的私有题库。无需注册账号，不依赖服务器，题目、答案、错题和笔记都留在本机；AI 只是可选项，密钥自持、结果只作候选，确认后才写回。
 
