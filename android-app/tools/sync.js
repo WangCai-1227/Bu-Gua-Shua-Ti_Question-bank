@@ -15,7 +15,7 @@ function normalizeSeedFiles(data) {
   var aboutOpen = false;
   /* 关于信息集中在此处：项目地址、QQ 群号与微信二维码均为真实信息；二维码由 build_web.py 内联 */
   const ABOUT = {
-    name: '不挂刷题', version: '1.0.11', tagline: '把资料变成自己的题库',
+    name: '不挂刷题', version: '1.1.1', tagline: '把资料变成自己的题库',
     intro: '一款面向课程复习的本地题库工具：把 PDF、Word、Excel 等资料整理成可练习、可背诵的题库，学习记录保存在本机。',
     author: '旺财', link: 'github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank', linkFull: 'https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank',
     qq: '1141135217', qr: '__ABOUT_QR__'
@@ -265,7 +265,7 @@ function normalizeSeedFiles(data) {
   };
   aiAction = function (action) {
     if (!action.startsWith('ai:')) return false;
-    const [, cmd, value] = action.split(':');
+    const rest = action.split(':'); const cmd = rest[1]; const value = rest.slice(2).join(':');
     if (cmd === 'settings') { closeSheet(); navigate('ai'); return true; }
     if (cmd === 'save') { try { ai6ReadConfig(); ai6ClearSaved(); ai6Session.tested = false; ai6Session.testedIdentity = ''; ai6Notice = '已设为仅本次使用：关闭 App 后配置不会保留。'; renderApp(); showToast('仅本次使用，不会保存'); } catch (e) { showToast(e.message); } return true; }
     if (cmd === 'forget') { ai6ClearSaved(); Object.assign(ai6Session, { baseUrl: AI6_DEFAULT_URL, model: '', key: '', vision: false, tested: false, testedIdentity: '', testedAt: 0 }); ai6Notice = '已清除本机保存的配置。'; renderApp(); showToast('已清除保存的配置'); return true; }

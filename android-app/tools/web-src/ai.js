@@ -378,7 +378,7 @@ async function ai6FillDraft(d,origin){
 }
 function ai6CancelFill(){if(!ai6Fill||!ai6Fill.busy)return;const origin=ai6Fill.origin;ai6Fill.busy=false;ai6Fill=null;cancelAIWork();renderApp();showToast('已取消补答案，内容未改变')}
 
-function startAIAudit(bankId){cancelAIWork();const bank=bankById(bankId);if(!bank)return showToast('这份题库已不存在');ai6Audit={bankId,mode:'both',ids:bank.questions.slice(0,20).map(q=>q.id),items:[],busy:false,error:''};navigate('aiAudit',{bankId});}
+function startAIAudit(bankId){cancelAIWork();const bank=bankById(bankId);if(!bank)return showToast('这份题库已不存在');ai6Audit={bankId,mode:'both',ids:bank.questions.map(q=>q.id),items:[],busy:false,error:''};navigate('aiAudit',{bankId});}
 function ai6AuditBank(){return bankById(ai6Audit.bankId||getScreenParams()?.bankId);}
 function renderAIAudit(){
  const bank=ai6AuditBank();if(!bank)return `<div class="v5-page">${hEmpty('题库已不存在','请返回题库重新选择')}</div>`;
@@ -386,11 +386,11 @@ function renderAIAudit(){
  const taskNames={both:'核对答案并补缺失解析',answers:'只核对答案',missing:'只补充缺失解析'};
  let body='';if(ai6Audit.busy)body=`<div class="im6-busy"><i></i><h2>正在核对所选题目</h2><p>只发送你选择的内容，原题暂不改变。</p>${hButton('ai:cancel','取消本次操作','outline')}</div>`;
  else if(ai6Audit.items.length)body=`<div class="card soft"><b>${ai6Audit.items.length} 条候选建议</b><p>未采纳内容不改变原题。一次采纳全部建议同样需要你确认。</p></div>${hButton('ai:adoptAll','一键采纳所有有效建议','primary')}<div class="stack im6-caption">${ai6Audit.items.map((it,i)=>{const q=findQuestion(it.id);return `<article class="ai6-card"><div class="row between">${hTag(IM6_TYPE_NAMES[q?.type]||'题目')}<small>${it.accepted?'已采纳':'待确认'}</small></div><h3>${hRich(q?.stem||'原题已删除')}</h3><div class="ai6-compare"><div><small>当前答案</small><p>${hRich(ai6Answer(it.original))}</p></div><div><small>建议答案</small><p>${hRich(ai6Answer(it.candidate))}</p></div></div><p class="muted">${hEsc(it.note)}</p>${it.candidate.analysis!==it.original.analysis?`<div class="card soft"><b>候选解析</b><p>${hRich(it.candidate.analysis)}</p></div>`:''}${!it.accepted?hButton('ai:adopt:'+i,'核实后采纳这题','secondary'):''}</article>`}).join('')}</div>${hButton('ai:auditReset','重新选择任务与范围','outline')}`;
- else body=`<div class="card soft"><b>${hEsc(bank.name)}</b><p>当前选择 ${ai6Audit.ids.length} 题，每次最多 20 题。${aiReady()?'AI 已测试':'真实调用前需配置并测试 AI'}。</p></div><div class="stack im6-caption">${Object.entries(taskNames).map(([mode,label])=>hButton('ai:task:'+mode,label+(ai6Audit.mode===mode?' ✓':''),'outline')).join('')}${hButton('ai:range','选择题目范围','secondary')}${hButton('ai:auditConfirm','核对发送范围并继续','primary')}${hButton('ai:auditDemo','用模拟建议体验人工审批','outline')}</div>${ai6Audit.error?`<div class="state-error im6-caption">${hEsc(ai6Audit.error)}</div>`:''}<p class="muted im6-caption">补解析只补空缺，已有解析保持原样。答案建议先比较后采纳。模拟建议不会联网，但采纳后会更新本机原型。</p>`;
+ else body=`<div class="card soft"><b>${hEsc(bank.name)}</b><p>当前选择 ${ai6Audit.ids.length} 题，${aiReady()?'AI 已测试':'真实调用前需配置并测试 AI'}。</p></div><div class="stack im6-caption">${Object.entries(taskNames).map(([mode,label])=>hButton('ai:task:'+mode,label+(ai6Audit.mode===mode?' ✓':''),'outline')).join('')}${hButton('ai:range','选择题目范围','secondary')}${hButton('ai:auditConfirm','核对发送范围并继续','primary')}${hButton('ai:auditDemo','用模拟建议体验人工审批','outline')}</div>${ai6Audit.error?`<div class="state-error im6-caption">${hEsc(ai6Audit.error)}</div>`:''}<p class="muted im6-caption">补解析只补空缺，已有解析保持原样。答案建议先比较后采纳。模拟建议不会联网，但采纳后会更新本机原型。</p>`;
  return `<div class="v5-page"><div class="page-head"><div class="eyebrow">题库管理 · 可选 AI</div><h1>核对与补解析</h1><p>${hEsc(taskNames[ai6Audit.mode])}</p></div>${body}</div>`;
 }
 function ai6Answer(q){if(!q)return '题目已不存在';const a=q.answer;if(q.type==='single')return Number.isInteger(a)?String.fromCharCode(65+a)+' · '+(q.options[a]||''):'待核实';if(q.type==='multiple')return Array.isArray(a)?a.map(n=>String.fromCharCode(65+n)).join('、'):'待核实';if(q.type==='judge')return a===true?'正确':a===false?'错误':'待核实';return Array.isArray(a)?a.join('；'):a||'待核实';}
-function ai6AuditRange(){const bank=ai6AuditBank();if(!bank)return;openSheet('选择本次核对题目',`<p class="muted">最多 20 题，已选 ${ai6Audit.ids.length} 题。只发送当前勾选内容。</p>${bank.questions.map((q,i)=>hButton('ai:toggle:'+q.id,`<span>${i+1}. ${hRich(String(q.stem||'').length>75?String(q.stem||'').slice(0,75):String(q.stem||''))}</span><b>${ai6Audit.ids.includes(q.id)?'✓':''}</b>`,'ai6-option '+(ai6Audit.ids.includes(q.id)?'active':''))).join('')}${hButton('ai:rangeDone','确认范围','primary')}`);}
+function ai6AuditRange(){const bank=ai6AuditBank();if(!bank)return;openSheet('选择本次核对题目',`<p class="muted">已选 ${ai6Audit.ids.length} 题。只发送当前勾选内容。</p>${bank.questions.map((q,i)=>hButton('ai:toggle:'+q.id,`<span>${i+1}. ${hRich(String(q.stem||'').length>75?String(q.stem||'').slice(0,75):String(q.stem||''))}</span><b>${ai6Audit.ids.includes(q.id)?'✓':''}</b>`,'ai6-option '+(ai6Audit.ids.includes(q.id)?'active':''))).join('')}${hButton('ai:rangeDone','确认范围','primary')}`);}
 function ai6ConfirmAudit(){const bank=ai6AuditBank();if(!bank)return;if(!ai6Audit.ids.length)return showToast('请至少选择一道题');if(!aiReady())return ai6ConfigGate('audit:'+bank.id);const qs=bank.questions.filter(q=>ai6Audit.ids.includes(q.id));openSheet('确认发送所选题目',`<div class="card"><b>${hEsc(bank.name)}</b><p>${qs.length} 道题的题干、选项、参考答案、解析将发送给 ${hEsc(ai6HostOf(ai6Session.baseUrl))} 的 ${hEsc(ai6Session.model)}。</p></div><p class="muted im6-caption">可能产生 API 费用。原题不自动覆盖，生成建议后由你采纳。</p>${hButton('ai:auditRun','确认发送并核对','primary')}${hButton('sheet:close','取消','secondary')}`);}
 async function ai6AuditRun(){
  const bank=ai6AuditBank();if(!bank)return;if(!aiReady())return ai6ConfigGate('audit:'+bank.id);
@@ -399,7 +399,6 @@ async function ai6AuditRun(){
  let qs=bank.questions.filter((q)=>ids.includes(q.id));
  if(mode==='fillanswer')qs=qs.filter(ai6NeedsAnswer);
  if(!qs.length)return showToast(mode==='fillanswer'?'所选题目中没有缺答案的题':'请至少选择一道题');
- if(qs.length>20)return showToast('每次最多处理 20 题，请缩小范围');
  const job=ai6Start('audit'),snapshots=new Map(qs.map((q)=>[q.id,JSON.stringify(q)]));
  state.items=[];state.busy=true;state.error='';state.warning='';state.progress={parsed:0,total:qs.length,issues:0,percent:0,label:'正在准备…',hint:''};
  closeSheet();renderApp();
@@ -442,10 +441,10 @@ async function ai6AuditRun(){
   ai6Done(job);state.error=(e&&e.message)||'核对未完成';renderApp();
  }
 }
-function ai6AuditDemo(){const bank=ai6AuditBank();if(!bank)return;const qs=bank.questions.filter(q=>ai6Audit.ids.includes(q.id)).slice(0,20);ai6Audit.items=qs.map(q=>({id:q.id,revision:q.revision,snapshot:JSON.stringify(q),original:structuredClone(q),candidate:{...structuredClone(q),analysis:q.analysis||'模拟补充解析，用于体验审批。请核实后再采纳。'},note:'模拟建议 · 没有调用模型或上传内容。采纳后会写入本机题库。',accepted:false}));renderApp();}
+function ai6AuditDemo(){const bank=ai6AuditBank();if(!bank)return;const qs=bank.questions.filter(q=>ai6Audit.ids.includes(q.id));ai6Audit.items=qs.map(q=>({id:q.id,revision:q.revision,snapshot:JSON.stringify(q),original:structuredClone(q),candidate:{...structuredClone(q),analysis:q.analysis||'模拟补充解析，用于体验审批。请核实后再采纳。'},note:'模拟建议 · 没有调用模型或上传内容。采纳后会写入本机题库。',accepted:false}));renderApp();}
 function ai6Adopt(index){const it=ai6Audit.items[index],q=it&&findQuestion(it.id);if(!it||it.accepted)return false;if(!q||q.revision!==it.revision||JSON.stringify(q)!==it.snapshot){showToast('原题已变化，建议已过期，请重新核对');return false;}try{v6Question(it.candidate,new Set(Object.keys(app.assets)),{bankId:it.candidate.bankId})}catch(e){showToast('建议内容不符合保存格式，请手动核对');return false;}if(!im6QuestionReady(it.candidate)){showToast('候选答案不完整，未更新原题');return false;}q.answer=structuredClone(it.candidate.answer);q.analysis=it.candidate.analysis;q.revision++;q.ready=true;if(typeof clearEditedPractice==='function')clearEditedPractice(q.bankId,q.id);it.accepted=true;const b=bankById(q.bankId);if(b)b.updatedAt=Date.now();markChanged();return true;}
 function aiAction(action){
- if(!action.startsWith('ai:'))return false;const [,cmd,value]=action.split(':');
+ if(!action.startsWith('ai:'))return false;const rest=action.split(':');const cmd=rest[1],value=rest.slice(2).join(':');
  if(cmd==='settings'){closeSheet();navigate('ai');return true;}
  if(cmd==='save'){try{ai6ReadConfig();ai6ClearSaved();ai6Session.tested=false;ai6Session.testedIdentity='';ai6Notice='已设为仅本次使用：关闭 App 后配置不会保留。';renderApp();showToast('仅本次使用，不会保存')}catch(e){showToast(e.message)}return true;}
  if(cmd==='forget'){ai6ClearSaved();Object.assign(ai6Session,{baseUrl:AI6_DEFAULT_URL,model:'',key:'',vision:false,tested:false,testedIdentity:'',testedAt:0});ai6Notice='已清除本机保存的配置。';renderApp();showToast('已清除保存的配置');return true;}
@@ -457,7 +456,7 @@ function aiAction(action){
  if(cmd==='reloadSource'){const id=importCtx.sourceAssetIds.find(id=>app.assets[id]?.mime==='application/pdf');if(id){const data=assetUrl(id),binary=atob(data.split(',')[1]),bytes=Uint8Array.from(binary,c=>c.charCodeAt(0)),file=new File([bytes],importCtx.fileName,{type:'application/pdf'});closeSheet();return im6ChooseFile(file).then(()=>{beginAIImport();return true})}return true;}
  if(cmd==='task'){if(['both','answers','missing','fillanswer'].includes(value)){const st=ai6Audit;st.mode=value;st.items=[];st.error='';st.warning='';if(value==='fillanswer'){const bank=ai6AuditBank();if(bank){const need=bank.questions.filter(ai6NeedsAnswer).map((q)=>q.id);if(need.length&&!(st.ids||[]).some((id)=>need.includes(id)))st.ids=need}}renderApp()}return true;}
  if(cmd==='range'){ai6AuditRange();return true;}
- if(cmd==='toggle'){const i=ai6Audit.ids.indexOf(value);if(i>=0)ai6Audit.ids.splice(i,1);else if(ai6Audit.ids.length>=20)showToast('每次最多 20 题');else ai6Audit.ids.push(value);ai6AuditRange();return true;}
+ if(cmd==='toggle'){const i=ai6Audit.ids.indexOf(value);if(i>=0)ai6Audit.ids.splice(i,1);else ai6Audit.ids.push(value);ai6AuditRange();return true;}
  if(cmd==='rangeDone'){closeSheet();renderApp();return true;}
  if(cmd==='auditConfirm'){ai6ConfirmAudit();return true;}
  if(cmd==='auditRun')return ai6AuditRun().then(()=>true);
