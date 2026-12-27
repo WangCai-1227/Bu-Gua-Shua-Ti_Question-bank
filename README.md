@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
-  <img src="https://img.shields.io/badge/Version-1.1.3-2563eb?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.1.4-2563eb?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Java-17-f59e0b?style=flat-square&logo=openjdk&logoColor=white" alt="Java" />
   <img src="https://img.shields.io/badge/License-MIT-22c55e?style=flat-square" alt="License" />
   <img src="https://img.shields.io/badge/Data-Local--first-6366f1?style=flat-square" alt="Local-first" />
@@ -71,7 +71,7 @@
 
 ## 📦 下载安装
 
-直接下载：[**不挂刷题 1.1.3（versionCode 20，1.3 MB）**](https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank/releases/download/apk-1.13/bugua-shuati-1.1.3-v20.apk)，或到本仓库的 **Releases** 页面选择版本。
+直接下载：[**不挂刷题 1.1.4（versionCode 21，1.3 MB）**](https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank/releases/download/apk-1.14/bugua-shuati-1.1.4-v21.apk)，或到本仓库的 **Releases** 页面选择版本。
 
 - 📱 **系统要求**：Android 7.0（API 24）及以上
 - 🌱 **首次启动**：默认空题库，点击「从本地选择文件」导入资料，或从完整数据包恢复；也可以先看「开始教程」
@@ -179,6 +179,7 @@ python tools/build_web.py
 
 | 版本 | 日期 | 主要变更 |
 | --- | --- | --- |
+| **v1.1.4**（21） | 2026-12-27 | AI 配置页测试连接报错说清楚：解析服务商返回的原因，`402` 明确提示余额不足、`401` 密钥无效、`400/404` 模型或地址不对、`429` 限频、`5xx` 服务不可用；并修复「测试失败的新密钥覆盖掉本机原本可用的配置」——现在只有测试通过才写入本机 |
 | **v1.1.3**（20） | 2026-12-27 | AI 核对与补全的选题页改版为「答题卡矩阵 + 行式大题卡」：客观题（单选/多选/判断/填空）按章排成答题卡矩阵，**章节默认收起**（只留编号、健康条与计数），简答/综合大题一题一卡直接可见；批量磁贴收成一排 4 个（客观题 / 缺答案 / 缺解析 / 已完整）＋ 反选、清空；章标题与大题区都可收起/展开；点方格或大题卡即选并在预览条显示题号、题型、状态、小问数、答案字数与含图标记；任务选项压成一行四段 |
 | **v1.1.2**（19） | 2026-12-27 | 修复导入带图片或源文件附件的题库后，作答保存提示「本机空间不足，当前修改尚未保存」：学习数据从 WebView localStorage（约 5 MB 配额）改存 App 内部文件（`AndroidBridge` 读写，临时文件 + 原子替换），旧数据首次启动自动迁移并清掉旧键；几百 MB 级题库带附件也能正常保存 |
 | **v1.1.1**（18） | 2026-12-25 | 修复 AI 核对页分类多选点了没反应、无法取消（分组键里的冒号被截断，如「单选题」「第一章」点不动）；取消每次最多 20 题的限制，可逐题勾选任意数量并自动分段并行核对；补充两端自动化回归（分类多选选中/取消、逐题勾选、60 题核对分批） |

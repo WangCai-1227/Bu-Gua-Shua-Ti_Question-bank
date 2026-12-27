@@ -131,6 +131,17 @@ function ai6ReadConfig(){
  if([base,model,key,vision].join('\n')!==ai6Identity()){cancelAIWork();ai6Session.tested=false;ai6Session.testedIdentity='';}
  Object.assign(ai6Session,{baseUrl:base,model,key,vision});
 }
+function ai6HttpMsg(status,detail){
+ const d=detail?'HTTP '+status+' · 服务商：'+String(detail).replace(/\s+/g,' ').slice(0,100):'HTTP '+status;
+ if(status===401)return 'API 密钥无效或已失效（'+d+'）';
+ if(status===402)return 'AI 账户余额不足或额度已用完（'+d+'）';
+ if(status===403)return '当前密钥无权访问该接口或模型（'+d+'）';
+ if(status===404)return 'API 地址或模型名称不正确（'+d+'）';
+ if(status===400)return '请求参数或模型名称有误（'+d+'）';
+ if(status===429)return '请求过于频繁或触发限额（'+d+'）';
+ if(status>=500)return 'AI 服务暂时不可用（'+d+'）';
+ return 'AI 请求失败（'+d+'）';
+}
 async function ai6Fetch(messages,job,maxTokens=10000,onDelta=null,testMode=false){
  const streaming=typeof onDelta==='function';
  const timeout=setTimeout(()=>{job.timedOut=true;job.controller.abort()},streaming?600000:90000);
@@ -138,7 +149,8 @@ async function ai6Fetch(messages,job,maxTokens=10000,onDelta=null,testMode=false
   const payload={model:ai6Session.model,messages,max_tokens:maxTokens};if(streaming)payload.stream=true;if(/deepseek/i.test(ai6Session.baseUrl)||/^deepseek/i.test(ai6Session.model))payload.thinking={type:'disabled'};
   const r=await fetch(ai6Endpoint(ai6Session.baseUrl),{method:'POST',headers:{'Content-Type':'application/json',Accept:streaming?'text/event-stream':'application/json',Authorization:'Bearer '+ai6Session.key},body:JSON.stringify(payload),signal:job.controller.signal});
   if(!ai6Active(job))throw new DOMException('Canceled','AbortError');
-  if(!r.ok)throw Error('AI 请求失败（HTTP '+r.status+'），请检查地址、密钥、模型或额度');
+  if(!r.ok){let detail='';try{const t=await r.text();try{const j=JSON.parse(t);detail=String((j&&j.error&&(j.error.message||j.error.code))||(j&&j.message)||'')}catch(e2){detail=t.slice(0,140)}}catch(e3){}
+   throw Error(ai6HttpMsg(r.status,detail));}
   const ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';
   const finishText=(p)=>{if(testMode)return '连接成功';if(p.choices?.[0]?.finish_reason==='length')throw Error('模型输出达到长度限制，请拆分资料后重试');const text=p.choices?.[0]?.message?.content;if(typeof text!=='string'||!text.trim())throw Error('服务未返回可用内容');return text.trim()};
   if(streaming&&r.body&&typeof r.body.getReader==='function'&&!/application\/json/i.test(ct)){
@@ -191,7 +203,7 @@ function ai6Json(raw){
  if(list.length)return /"items"\s*:/.test(text)?{items:list}:{questions:list};
  throw Error('结果不是完整 JSON，原数据没有变化。请分批或重试');
 }
-async function ai6Test(){let job,started=false;try{ai6ReadConfig();started=true;ai6Persist();job=ai6Start('test');ai6Notice='正在测试，只发送一句短提示。';renderApp();await ai6Fetch([{role:'user',content:'请只回复连接成功。'}],job,128,null,true);if(!ai6Active(job))return;ai6Done(job);Object.assign(ai6Session,{tested:true,testedIdentity:ai6Identity(),testedAt:Date.now()});ai6Persist();ai6Notice='连接测试通过。配置已保存在本机；更换配置后需要重新测试。';renderApp();showToast('连接测试通过，配置已保存')}catch(e){if(e.name==='AbortError'||job&&(ai6Job!==job||job.identity!==ai6Identity()))return;if(started){ai6Done(job);ai6Session.tested=false;ai6Session.testedIdentity='';ai6Persist()}ai6Notice=e.message;renderApp();showToast(e.message)}}
+async function ai6Test(){let job,started=false;try{ai6ReadConfig();started=true;job=ai6Start('test');ai6Notice='正在测试，只发送一句短提示。';renderApp();await ai6Fetch([{role:'user',content:'请只回复连接成功。'}],job,128,null,true);if(!ai6Active(job))return;ai6Done(job);Object.assign(ai6Session,{tested:true,testedIdentity:ai6Identity(),testedAt:Date.now()});ai6Persist();ai6Notice='连接测试通过。配置已保存在本机；更换配置后需要重新测试。';renderApp();showToast('连接测试通过，配置已保存')}catch(e){if(e.name==='AbortError'||job&&(ai6Job!==job||job.identity!==ai6Identity()))return;if(started){ai6Done(job);ai6Session.tested=false;ai6Session.testedIdentity=''}ai6Notice=e.message;renderApp();showToast(e.message)}}
 function ai6ConfigGate(purpose){ai6Pending=purpose;openSheet('先配置并测试 AI',`<p class="muted">填写个人 API 并测试连接，确认后才发送本次选中的资料。</p>${hButton('ai:settings','配置 API','primary')}${hButton('sheet:close','暂时不用','secondary')}`);}
 function ai6ImportAssets(){return importCtx.sourceAssetIds.filter(id=>app.assets[id]?.role==='image').map((id,i)=>({id:'img'+(i+1),assetId:id,url:assetUrl(id),page:app.assets[id].page}));}
 function beginAIImport(){const s=importCtx;if(!s.fileName)return showToast('请先选择资料');if(!aiReady())return ai6ConfigGate('import');const assets=ai6ImportAssets();if(s.kind==='draft'&&!s.raw.trim()){const source=s.sourceAssetIds.find(id=>app.assets[id]?.mime==='application/pdf');return openSheet('继续处理已保存草稿',`<p class="muted">题目与配图已经保存。${source?'可重新读取保留的 PDF 再继续 AI 整理。':'可手动修正，或重新选择原文件做 AI 整理。'}</p>${source?hButton('ai:reloadSource','重新读取原 PDF','primary'):hButton('im:pick','选择原资料','primary')}${hButton('im:issues:0','手动处理草稿','secondary')}`)}if(s.raw.length>90000)return openSheet('请先拆分资料',`<p class="muted">文字上限为 90,000 字符，当前 ${s.raw.length}。未发送内容。</p>${hButton('im:pick','选择拆分后的资料','primary')}`);if(assets.length&&!ai6Session.vision)return openSheet('资料包含图片或 PDF 原页',`<p class="muted">请配置支持图片输入的模型。也可明确选择只整理文字，原图仍保留，图文关系需自行核对。</p>${hButton('ai:settings','修改模型配置','primary')}${s.raw.trim()?hButton('ai:importText','仅整理文字，图片不参与识别','secondary'):''}`);if(assets.length>12||(s.kind==='pdf'&&s.visionTotal>12))return openSheet('含图页面较多',`<p class="muted">仅含文字的页面不受影响；本轮每次最多发送 12 页含图页面或 12 张图片。请按章节拆分，不会截断后发送。</p>${hButton('im:pick','选择拆分后的资料','primary')}${s.raw.trim()?hButton('ai:importText','仅整理文字，图片暂不识别','secondary'):''}`);return ai6ConfirmImport(false);}
