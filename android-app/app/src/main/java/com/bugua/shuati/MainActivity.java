@@ -351,6 +351,67 @@ public class MainActivity extends Activity {
         public String getLastSavedPath() {
             return lastSavedPath == null ? "" : lastSavedPath;
         }
+
+        /* 整份学习数据写入 App 内部文件，避开 WebView localStorage 约 5 MB 的配额（题库带图片/源文件容易超限）。 */
+        @JavascriptInterface
+        public String readAppData() {
+            try {
+                File file = new File(getFilesDir(), "app-data.json");
+                if (!file.exists() || file.length() == 0) {
+                    return "";
+                }
+                long len = file.length();
+                if (len > 256L * 1024 * 1024) {
+                    return "";
+                }
+                byte[] buf = new byte[(int) len];
+                int off = 0;
+                try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+                    while (off < buf.length) {
+                        int n = in.read(buf, off, buf.length - off);
+                        if (n < 0) {
+                            break;
+                        }
+                        off += n;
+                    }
+                }
+                return new String(buf, 0, off, java.nio.charset.StandardCharsets.UTF_8);
+            } catch (Throwable error) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean writeAppData(String json) {
+            if (json == null) {
+                return false;
+            }
+            File dir = getFilesDir();
+            File tmp = new File(dir, "app-data.json.tmp");
+            File dst = new File(dir, "app-data.json");
+            try {
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                    out.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    out.flush();
+                    out.getFD().sync();
+                }
+                if (tmp.renameTo(dst)) {
+                    return true;
+                }
+                if (dst.exists() && !dst.delete()) {
+                    return false;
+                }
+                return tmp.renameTo(dst);
+            } catch (Throwable error) {
+                try {
+                    if (tmp.exists()) {
+                        tmp.delete();
+                    }
+                } catch (Exception ignored) {
+                }
+                return false;
+            }
+        }
     }
 
     private String safeName(String name) {

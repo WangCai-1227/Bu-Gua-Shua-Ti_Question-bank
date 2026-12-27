@@ -56,20 +56,43 @@ data = (V6 / 'data.js').read_text(encoding='utf8')
 # Android 端默认空题库：首次启动不预置示例题库（小程序不受影响）
 data = sub(data, 'let app=freshV6();', 'let app=freshV6(true);')
 data = sub(data, "fileName:name+' · 示例混合题库'", "fileName:name+' · 混合题库.'+({'大学物理':'pdf','数据结构':'docx','计算机网络':'xlsx','操作系统':'md'}[name]||'pdf')")
-NEW_INIT = r'''async function initializeData(){
+# Android 端把整份数据存到 App 内部文件（AndroidBridge.readAppData / writeAppData），不再受浏览器
+# localStorage 约 5 MB 配额限制；旧版存在 localStorage 的数据首次启动自动迁移过来并清掉旧键。
+NEW_INIT = r'''const DATA_BRIDGE=(typeof AndroidBridge!=='undefined'&&AndroidBridge&&typeof AndroidBridge.readAppData==='function'&&typeof AndroidBridge.writeAppData==='function')?AndroidBridge:null;
+async function initializeData(){
  if(dataInitialized)return app;
- let loaded=null,rawFallback=null;
- dataBackend='localstorage';
- try{rawFallback=localStorage.getItem(DATA_FALLBACK);if(rawFallback)loaded=JSON.parse(rawFallback)}catch(error){dataLastError='本机记录暂时无法读取';}
+ let loaded=null,rawFallback=null,migrated=false;
+ dataBackend=DATA_BRIDGE?'native':'localstorage';
+ if(DATA_BRIDGE){
+  try{const raw=DATA_BRIDGE.readAppData();if(raw)loaded=JSON.parse(raw)}catch(error){dataLastError='本机记录暂时无法读取';}
+ }
+ if(!loaded){
+  try{rawFallback=localStorage.getItem(DATA_FALLBACK);if(rawFallback){loaded=JSON.parse(rawFallback);migrated=!!DATA_BRIDGE}}catch(error){dataLastError='本机记录暂时无法读取';}
+ }
  if(loaded){
   try{const fixed=typeof repairV6Data==='function'?repairV6Data(loaded):{data:loaded,changed:0};app=normalizeSeedFiles(sanitizeV6Data(fixed.data));if(fixed.changed){const parts=[];if(fixed.scrubbed)parts.push('清理 '+fixed.scrubbed+' 处不可见字符');if(fixed.trimmed)parts.push('截断 '+fixed.trimmed+' 处超长内容');setTimeout(()=>dataToast('已自动'+(parts.join('、')||'修复数据')),400)}}catch(error){dataLastError='已有记录校验未通过，保留原存储，当前显示空题库。请从完整数据包恢复。';dataToast(dataLastError);app=freshV6(true)}
  }
  dataInitialized=true;
- if(!loaded){try{await writeApp(app)}catch(error){}}
+ if(!loaded||migrated){try{await writeApp(app);if(migrated){try{localStorage.removeItem(DATA_FALLBACK)}catch(error){}}}catch(error){}}
  return app;
 }
 '''
 data = resub(data, r'async function initializeData\(\)\{[\s\S]*?\nfunction persistSnapshot', lambda m: NEW_INIT + 'function persistSnapshot')
+
+NEW_PERSIST = r'''function persistSnapshot(value){
+ const operation=dataQueue.then(async()=>{
+  if(dataBackend==='native'&&typeof AndroidBridge!=='undefined'&&AndroidBridge&&typeof AndroidBridge.writeAppData==='function'){
+   if(!AndroidBridge.writeAppData(JSON.stringify(value)))throw new Error('写入本机文件失败，请检查手机剩余空间后重试');
+  }
+  else if(dataBackend==='indexeddb'&&dataDb){await putDbValue(value)}
+  else{if(typeof localStorage==='undefined')throw new Error('当前环境没有可用的本机存储');localStorage.setItem(DATA_FALLBACK,JSON.stringify(value));dataBackend='localstorage'}
+  return true;
+ });
+ dataQueue=operation.catch(()=>{});return operation;
+}
+'''
+data = resub(data, r'function persistSnapshot\(value\)\{[\s\S]*?\n\}\nasync function writeApp', lambda m: NEW_PERSIST + 'async function writeApp')
+data = sub(data, "dataBackend==='indexeddb'?'已自动保存到本机'", "(dataBackend==='indexeddb'||dataBackend==='native')?'已自动保存到本机'")
 
 data = sub(data, "q.bank||'示例题库'", "q.bank||'未分类题库'")
 data = sub(data, "'已保存到浏览器备用存储'", "'已保存到本机'")
