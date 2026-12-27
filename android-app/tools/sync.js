@@ -15,7 +15,7 @@ function normalizeSeedFiles(data) {
   var aboutOpen = false;
   /* 关于信息集中在此处：项目地址、QQ 群号与微信二维码均为真实信息；二维码由 build_web.py 内联 */
   const ABOUT = {
-    name: '不挂刷题', version: '1.1.2', tagline: '把资料变成自己的题库',
+    name: '不挂刷题', version: '1.1.3', tagline: '把资料变成自己的题库',
     intro: '一款面向课程复习的本地题库工具：把 PDF、Word、Excel 等资料整理成可练习、可背诵的题库，学习记录保存在本机。',
     author: '旺财', link: 'github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank', linkFull: 'https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank',
     qq: '1141135217', qr: '__ABOUT_QR__'
@@ -202,11 +202,143 @@ function normalizeSeedFiles(data) {
     }
     return groups;
   };
+  /* ---------- 核对选题 G26：答题卡矩阵 + 大题卡 + 折叠（三章默认收起） ---------- */
+  const MX_TYPES = {
+    single: { n: '单选', cls: 'single' }, multiple: { n: '多选', cls: 'multi' }, judge: { n: '判断', cls: 'judge' },
+    fill: { n: '填空', cls: 'fill' }, short: { n: '简答', cls: 'short' }, essay: { n: '综合', cls: 'essay' }
+  };
+  const MX_OBJ_TYPES = ['single', 'multiple', 'judge', 'fill'];
+  const MX_CH_COLORS = ['#3b82d6', '#2f9e8f', '#c2557a', '#8a6fd0', '#c98a1c', '#3d7fb8'];
+  const MX_IC = {
+    single: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>',
+    multi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="8" height="8" rx="2"/><rect x="12.5" y="12.5" width="8" height="8" rx="2" fill="currentColor" stroke="none"/></svg>',
+    judge: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.2h8.4v2.3H8.1V14H6.3V7.5H3z"/><path d="M13.6 5.2H20v2.2h-4.3v2h3.9v2.1h-3.9V14h-2.1z"/></svg>',
+    fill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h16" stroke-dasharray="1.5 4.2"/><path d="M12 3v4m0 10v4" opacity=".35"/></svg>',
+    short: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5h14M5 10.5h14M5 15.5h8"/><path d="M17.5 17.5 20 15l1.2 1.2-2.5 2.5-2 .5z" fill="currentColor" stroke="none"/></svg>',
+    essay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>',
+    img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3.5 3.5 2.5-2.5 3.5 3.5"/></svg>',
+    all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.2 2.6 2.6L16.2 9"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7.5v6m0 3.4v.5"/><circle cx="12" cy="12" r="9"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h7L18 8v12.5H6z"/><path d="M13 3.5V8h5M9 12h6m-6 3.5h4"/></svg>',
+    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5-8 4.5-8-4.5z"/><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>'
+  };
+  const mxStatus = (q) => {
+    let need = false;
+    try { need = typeof ai6NeedsAnswer === 'function' && ai6NeedsAnswer(q); } catch (e) { need = false; }
+    if (need || !isReadyQ(q)) return { k: 'noAns', t: '缺答案' };
+    return String(q.analysis == null ? '' : q.analysis).trim() ? { k: 'ok', t: '已完整' } : { k: 'noAna', t: '缺解析' };
+  };
+  const mxObjChapters = (bank) => {
+    const out = [], map = {};
+    (bank.questions || []).forEach((q) => {
+      if (MX_OBJ_TYPES.indexOf(q.type) < 0) return;
+      const name = q.chapter || '全部章节';
+      if (!map[name]) { map[name] = { key: 'ch' + out.length, name, ci: out.length, qs: [] }; out.push(map[name]); }
+      map[name].qs.push(q);
+    });
+    return out;
+  };
+  const mxList = (bank, key) => {
+    const qs = bank.questions || [];
+    if (key === 'obj') return qs.filter((q) => MX_OBJ_TYPES.indexOf(q.type) >= 0);
+    if (key === 'noans') return qs.filter((q) => mxStatus(q).k === 'noAns');
+    if (key === 'noana') return qs.filter((q) => mxStatus(q).k === 'noAna');
+    if (key === 'ok') return qs.filter((q) => mxStatus(q).k === 'ok');
+    if (key === 'short' || key === 'essay') return qs.filter((q) => q.type === key);
+    if (String(key).indexOf('ch') === 0) { const sec = mxObjChapters(bank)[+String(key).slice(2)]; return sec ? sec.qs : []; }
+    return [];
+  };
+  const mxStat = (ids, list) => { let n = 0; list.forEach((q) => { if (ids.indexOf(q.id) >= 0) n++; }); return { n, len: list.length, on: n > 0 && n === list.length, part: n > 0 && n < list.length }; };
+  const mxFlat = (q, max) => { const s = String(q && q.stem != null ? q.stem : '').replace(/\s+/g, ' ').trim(); return hEsc(s.length > max ? s.slice(0, max) + '…' : s); };
+  const mxAnsLen = (q) => {
+    const a = q.answer;
+    if (a == null) return 0;
+    if (Array.isArray(a)) return a.reduce((n, x) => n + String(x == null ? '' : Array.isArray(x) ? x.join('') : x).trim().length, 0);
+    if (typeof a === 'string') return a.trim().length;
+    if (typeof a === 'number' || typeof a === 'boolean') return 1;
+    return 0;
+  };
+  const mxParts = (q) => { const m = String(q.stem || '').match(/[（(]\s*[1-9１-９]\s*[）)]/g); return m ? Math.max(1, m.length) : 1; };
+  const mxToggleKey = (bank, key) => {
+    const ids = ai6Audit.ids || [], list = mxList(bank, key);
+    if (!list.length) return;
+    const all = list.every((q) => ids.indexOf(q.id) >= 0), set = new Set(ids);
+    list.forEach((q) => { if (all) set.delete(q.id); else set.add(q.id); });
+    ai6Audit.ids = bank.questions.map((q) => q.id).filter((id) => set.has(id));
+  };
+  const mxAction = (bank, value) => {
+    if (value === 'inv') { const set = new Set(ai6Audit.ids || []); ai6Audit.ids = bank.questions.map((q) => q.id).filter((id) => !set.has(id)); renderApp(); return; }
+    mxToggleKey(bank, value); renderApp();
+  };
+  const mxTile = (bank, ids, key, kcls, icon, label) => {
+    const st = mxStat(ids, mxList(bank, key)), cl = st.on ? ' on' : st.part ? ' part' : '';
+    return `<button type="button" data-act="ai:mx:${key}" class="mx-tile mx-k-${kcls}${cl}" aria-pressed="${st.on}"><span class="mx-tic">${MX_IC[icon] || ''}</span><span class="mx-ttx">${label}</span><b class="mx-tn">${st.n}/${st.len}</b><i class="mx-tbar" style="width:${st.len ? Math.round(st.n / st.len * 100) : 0}%"></i></button>`;
+  };
+  const mxPreview = (bank, last) => {
+    if (!last) return `<div class="mx-preview ghost"><span class="mx-pico mx-pico-g">${MX_IC.all}</span><div class="mx-pv"><div class="mx-ph mx-ph-g">点任意方格或大题卡看题目</div><div class="mx-ps mx-ps-g">选中后这里显示：题型 · 题号 · 状态 · 题干</div></div></div>`;
+    const tm = MX_TYPES[last.type] || { n: last.type || '题目', cls: 'fill' }, n = bank.questions.indexOf(last) + 1, st = mxStatus(last), on = (ai6Audit.ids || []).indexOf(last.id) >= 0;
+    let meta = '';
+    if (last.type === 'short' || last.type === 'essay') {
+      const len = mxAnsLen(last);
+      meta = `<span class="mx-tg mx-tg-t">${mxParts(last)} 小问</span>` + (len ? `<span class="mx-tg mx-tg-t">答案 ${len} 字</span>` : '<span class="mx-tg mx-tg-w">空答案</span>') + ((last.imageIds || []).length ? '<span class="mx-tg mx-tg-t">含图</span>' : '');
+    } else if (last.type === 'fill') {
+      const blanks = (String(last.stem || '').match(/_{2,}/g) || []).length;
+      if (blanks) meta = `<span class="mx-tg mx-tg-t">${blanks} 空</span>`;
+    }
+    return `<div class="mx-preview"><span class="mx-pico ty-${tm.cls}">${MX_IC[tm.cls] || MX_IC.all}</span><div class="mx-pv"><div class="mx-ph"><b>第 ${n} 题 · ${tm.n}</b><span class="mx-tg mx-s-${st.k}">${st.t}</span>${on ? '<span class="mx-tg mx-s-on">已选中</span>' : ''}${meta}</div><div class="mx-ps">${mxFlat(last, 80)}</div></div></div>`;
+  };
+  const mxRing = (pct) => {
+    const size = 42, sw = 4.5, r = (size - sw) / 2, c = 2 * Math.PI * r;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--line)" stroke-width="${sw}" fill="none"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--accent)" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - pct / 100)).toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
+  };
+  const mxPage = (bank, opts) => {
+    const ids = ai6Audit.ids || [], fold = ai6Audit.fold || [], total = bank.questions.length, mode = ai6Audit.mode;
+    const selN = ids.length, pct = total ? Math.round(selN / total * 100) : 0;
+    const tasks = [['both', '核对并补全'], ['answers', '只核对答案'], ['missing', '只补解析'], ['fillanswer', '补缺失答案']];
+    const head = `<div class="mx-head"><div class="eyebrow">题库管理 · AI</div><h1>AI 核对与补全</h1><p>${hEsc(bank.name)} · ${total} 道题 · ${aiReady() ? 'AI 已测试' : '发送前需配置并测试 AI'}</p></div>`
+      + `<div class="mx-tasks">${tasks.map((t) => `<button type="button" data-act="ai:task:${t[0]}" class="mx-task${mode === t[0] ? ' on' : ''}" aria-pressed="${mode === t[0]}">${t[1]}</button>`).join('')}</div>`
+      + `<div class="mx-task-desc">${hEsc(TASK_DESCS[mode] || '')}</div>`;
+    const hero = `<div class="mx-hero"><div class="mx-ring">${mxRing(pct)}<div class="mx-ringn"><b>${selN}</b><span>/${total}</span></div></div><div class="mx-htx"><div class="mx-h1">已选 ${selN} 题<small>${pct}%</small></div><div class="mx-h2">点题即选 · 点章节标题展开</div></div><div class="mx-hacts"><button type="button" class="mx-mini" data-act="ai:mx:inv">反选</button><button type="button" class="mx-mini mx-mini-p" data-act="ai:clear">清空</button></div></div>`;
+    const batch = `<div class="mx-batch">${mxTile(bank, ids, 'obj', 'obj', 'all', '客观题')}${mxTile(bank, ids, 'noans', 'noans', 'alert', '缺答案')}${mxTile(bank, ids, 'noana', 'noana', 'doc', '缺解析')}${mxTile(bank, ids, 'ok', 'ok', 'layers', '已完整')}</div>`;
+    const last = ai6Audit.last ? bank.questions.filter((q) => q.id === ai6Audit.last)[0] : null;
+    const pv = mxPreview(bank, last);
+    const objHtml = mxObjChapters(bank).map((sec) => {
+      const folded = fold.indexOf(sec.key) >= 0, stat = mxStat(ids, sec.qs);
+      const dist = { na: 0, nr: 0, ok: 0 };
+      sec.qs.forEach((q) => { const k = mxStatus(q).k; if (k === 'noAns') dist.na++; else if (k === 'noAna') dist.nr++; else dist.ok++; });
+      const bar = `<span class="mx-odist" title="缺答案 ${dist.na} · 缺解析 ${dist.nr} · 已完整 ${dist.ok}">${dist.na ? `<i style="flex:${dist.na};background:#c97d1c"></i>` : ''}${dist.nr ? `<i style="flex:${dist.nr};background:#bf525b"></i>` : ''}${dist.ok ? `<i style="flex:${dist.ok};background:#2b8a6e"></i>` : ''}</span>`;
+      const cells = sec.qs.map((q) => {
+        const n = bank.questions.indexOf(q) + 1, tm = MX_TYPES[q.type] || { n: q.type, cls: 'fill' }, on = ids.indexOf(q.id) >= 0, st = mxStatus(q);
+        return `<button type="button" data-act="ai:toggle:${hEsc(q.id)}" class="mx-cell ty-${tm.cls}${on ? ' on' : ''}" aria-pressed="${on}" title="第 ${n} 题 · ${tm.n} · ${st.t}">${n}</button>`;
+      }).join('');
+      return `<div class="mx-sec${folded ? ' folded' : ''}"><div class="mx-och${folded ? ' folded' : ''}"><button type="button" class="mx-ochmain" data-act="ai:fold:${sec.key}" aria-expanded="${!folded}"><span class="mx-chev">${MX_IC.chev}</span><span class="mx-chnum" style="background:${MX_CH_COLORS[sec.ci % MX_CH_COLORS.length]}">${String(sec.ci + 1).padStart(2, '0')}</span><span class="mx-chname">${hEsc(sec.name)}</span>${bar}<span class="mx-ocnt">${stat.n}/${stat.len}</span></button><button type="button" class="mx-ochbtn${stat.on ? ' on' : stat.part ? ' part' : ''}" data-act="ai:mx:${sec.key}">${stat.on ? '取消整章' : stat.part ? '补选整章' : '整章'}</button></div><div class="mx-omat">${cells}</div></div>`;
+    }).join('');
+    const bigs = bank.questions.filter((q) => q.type === 'short' || q.type === 'essay');
+    let bigHtml = '';
+    if (bigs.length) {
+      const bf = fold.indexOf('big') >= 0, types = ['short', 'essay'].filter((t) => bigs.some((q) => q.type === t));
+      const btypes = types.map((t) => mxTile(bank, ids, t, t, t, t === 'short' ? '简答题' : '综合大题')).join('');
+      const cards = bigs.map((q) => {
+        const n = bank.questions.indexOf(q) + 1, tm = MX_TYPES[q.type] || { n: q.type, cls: 'essay' }, on = ids.indexOf(q.id) >= 0, st = mxStatus(q);
+        const len = mxAnsLen(q), p = len ? Math.min(100, Math.round(len / 360 * 100)) : 0, img = (q.imageIds || []).length > 0;
+        return `<button type="button" data-act="ai:toggle:${hEsc(q.id)}" class="mx-big ty-${tm.cls} s-${st.k}${on ? ' on' : ''}" aria-pressed="${on}"><span class="mx-bic">${MX_IC[tm.cls] || MX_IC.essay}</span><span class="mx-bm"><span class="mx-bh"><b>${n}</b><span class="mx-sdot"></span><span class="mx-stx">${st.t}</span><span class="mx-qtag">${tm.n}</span><span class="mx-qtag">${mxParts(q)} 问</span>${img ? `<span class="mx-bimg">${MX_IC.img}</span>` : ''}</span><span class="mx-bs">${mxFlat(q, 60)}</span><span class="mx-bbar"><i style="width:${p}%"></i></span></span><span class="mx-ck">${MX_IC.check}</span></button>`;
+      }).join('');
+      const bsel = mxStat(ids, bigs).n;
+      bigHtml = `<div class="mx-bigzone${bf ? ' folded' : ''}"><button type="button" class="mx-subfold${bf ? ' folded' : ''}" data-act="ai:fold:big" aria-expanded="${!bf}"><span class="mx-chev">${MX_IC.chev}</span><span class="mx-sl">大题（简答 · 综合）</span><span class="mx-sr">${bf ? '已选 ' + bsel + '/' + bigs.length + ' · 点开' : '共 ' + bigs.length + ' 题 · 点卡即选'}</span></button><div class="mx-bigtypes${types.length === 1 ? ' one' : ''}">${btypes}</div><div class="mx-biglist">${cards}</div></div>`;
+    }
+    const ctaLabel = opts.isFill ? ('为缺答案题目生成答案（' + opts.effective + ' 题）') : (opts.effective ? ('核对 ' + opts.effective + ' 题 · ' + Math.ceil(opts.effective / 4) + ' 段') : '请先点选题目');
+    const warn = (ai6Audit.warning ? `<div class="demo-note">${hEsc(ai6Audit.warning)}</div>` : '') + (ai6Audit.error ? `<div class="state-error">${hEsc(ai6Audit.error)}</div>` : '');
+    return head + hero + batch + pv + `<div class="mx-objzone">${objHtml}</div>` + bigHtml + warn + `<div class="mx-foot"><button type="button" class="mx-cta${opts.effective ? '' : ' off'}" data-act="ai:auditConfirm">${MX_IC.bolt}${ctaLabel}</button></div>`;
+  };
+
   startAIAudit = function (bankId) {
     cancelAIWork();
     const bank = bankById(bankId);
     if (!bank) return showToast('这份题库已不存在');
-    ai6Audit = { bankId, mode: 'both', ids: bank.questions.map((q) => q.id), items: [], busy: false, error: '', warning: '', progress: null };
+    ai6Audit = { bankId, mode: 'both', ids: bank.questions.map((q) => q.id), items: [], busy: false, error: '', warning: '', progress: null, last: '', fold: mxObjChapters(bank).map((s) => s.key) };
     navigate('aiAudit', { bankId });
   };
   renderAIAudit = function () {
@@ -226,10 +358,9 @@ function normalizeSeedFiles(data) {
     } else if (ai6Audit.items.length) {
       body = `<div class="card soft"><b>${ai6Audit.items.length} 条候选建议</b><p>未采纳内容不改变原题。一次采纳全部建议同样需要你确认。</p></div>${ai6Audit.warning ? `<div class="demo-note">${hEsc(ai6Audit.warning)}</div>` : ''}${hButton('ai:adoptAll', '一键采纳所有有效建议', 'primary')}<div class="stack im6-caption">${ai6Audit.items.map((it, i) => { const q = findQuestion(it.id); return `<article class="ai6-card"><div class="row between">${hTag(IM6_TYPE_NAMES[q?.type] || '题目')}<small>${it.accepted ? '已采纳' : '待确认'}</small></div><h3>${hRich(q?.stem || '原题已删除')}</h3><div class="ai6-compare"><div><small>当前答案</small><p>${hRich(ai6Answer(it.original))}</p></div><div><small>建议答案</small><p>${hRich(ai6Answer(it.candidate))}</p></div></div><p class="muted">${hEsc(it.note)}</p>${it.candidate.analysis !== it.original.analysis ? `<div class="card soft"><b>候选解析</b><p>${hRich(it.candidate.analysis)}</p></div>` : ''}${!it.accepted ? hButton('ai:adopt:' + i, '核实后采纳这题', 'secondary') : ''}</article>`; }).join('')}</div>${hButton('ai:auditReset', '重新选择任务与范围', 'outline')}`;
     } else {
-      const groups = auditGroups(bank);
-      const confirmLabel = isFill ? ('确认并为缺答案题目生成答案（' + effective + ' 题）') : ('确认并核对（' + effective + ' 题）');
-      body = `<div class="form-panel"><div class="form-panel-head"><div><div class="b">${hEsc(bank.name)}</div><div class="small">${bank.questions.length} 道题 · ${aiReady() ? 'AI 已测试' : '发送前需配置并测试 AI'}</div></div><span class="tag">已选 ${ai6Audit.ids.length} 题</span></div><div class="form-cat-title">核对内容</div>${Object.keys(TASK_NAMES).map((mode) => hButton('ai:task:' + mode, `<span class="radio-mark ${ai6Audit.mode === mode ? 'on' : ''}"><i></i></span><span class="form-radio-copy"><span class="b">${TASK_NAMES[mode]}</span><span class="small">${TASK_DESCS[mode]}</span></span>`, 'form-radio' + (ai6Audit.mode === mode ? ' on' : ''))).join('')}<div class="form-group-head"><div class="form-cat-title">题目范围</div><div class="form-group-actions">${hButton('ai:selectAll', '全选', 'form-group-actions-btn')}${hButton('ai:clear', '清空', 'form-group-actions-btn')}</div></div>${groups.map((g) => `<div class="form-cat"><div class="form-cat-title">${g.title}</div><div class="form-chips">${g.items.map((it) => hButton('ai:group:' + it.key, `<span class="chip-check">${it.on ? '✓' : it.partial ? '–' : ''}</span><span class="chip-copy"><span class="chip-label">${hEsc(it.label)}</span><span class="chip-count">${it.selected}/${it.count}</span></span>`, 'form-chip' + (it.on ? ' on' : it.partial ? ' partial' : ''))).join('')}</div></div>`).join('')}</div>${ai6Audit.warning ? `<div class="demo-note">${hEsc(ai6Audit.warning)}</div>` : ''}${ai6Audit.error ? `<div class="state-error im6-caption">${hEsc(ai6Audit.error)}</div>` : ''}<div class="stack form-submit">${hButton('ai:auditConfirm', confirmLabel, 'primary')}</div>`;
+      body = mxPage(bank, { isFill, effective });
     }
+    if (!ai6Audit.busy && !ai6Audit.items.length) return `<div class="v5-page ai-mx-page">${body}</div>`;
     return `<div class="v5-page"><div class="page-head"><div class="eyebrow">题库管理 · AI</div><h1>AI 核对与补全</h1><p>${hEsc(TASK_NAMES[ai6Audit.mode] || '')}</p></div>${body}</div>`;
   };
   const toggleAuditGroup = (key) => {
@@ -277,9 +408,11 @@ function normalizeSeedFiles(data) {
     if (cmd === 'reloadSource') { const id = importCtx.sourceAssetIds.find((id) => app.assets[id]?.mime === 'application/pdf'); if (id) { const data = assetUrl(id), binary = atob(data.split(',')[1]), bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0)), file = new File([bytes], importCtx.fileName, { type: 'application/pdf' }); closeSheet(); return im6ChooseFile(file).then(() => { beginAIImport(); return true; }); } return true; }
     if (cmd === 'task') { if (['both', 'answers', 'missing', 'fillanswer'].includes(value)) { const st = ai6Audit; st.mode = value; st.items = []; st.error = ''; st.warning = ''; if (value === 'fillanswer') { const bank = ai6AuditBank(); if (bank) { const need = bank.questions.filter((q) => typeof ai6NeedsAnswer === 'function' && ai6NeedsAnswer(q)).map((q) => q.id); if (need.length && !(st.ids || []).some((id) => need.includes(id))) st.ids = need; } } renderApp(); } return true; }
     if (cmd === 'group') { toggleAuditGroup(value); return true; }
+    if (cmd === 'fold') { const f = ai6Audit.fold || (ai6Audit.fold = []); const i = f.indexOf(value); if (i >= 0) f.splice(i, 1); else f.push(value); renderApp(); return true; }
+    if (cmd === 'mx') { const bank = ai6AuditBank(); if (bank) mxAction(bank, value); return true; }
     if (cmd === 'selectAll') { const bank = ai6AuditBank(); if (bank) { ai6Audit.ids = bank.questions.map((q) => q.id); renderApp(); } return true; }
     if (cmd === 'clear') { ai6Audit.ids = []; renderApp(); return true; }
-    if (cmd === 'toggle') { const i = ai6Audit.ids.indexOf(value); if (i >= 0) ai6Audit.ids.splice(i, 1); else ai6Audit.ids.push(value); renderApp(); return true; }
+    if (cmd === 'toggle') { const i = ai6Audit.ids.indexOf(value); if (i >= 0) ai6Audit.ids.splice(i, 1); else ai6Audit.ids.push(value); ai6Audit.last = value; renderApp(); return true; }
     if (cmd === 'auditConfirm') { ai6ConfirmAudit(); return true; }
     if (cmd === 'auditRun') return ai6AuditRun().then(() => true);
     if (cmd === 'auditReset') { ai6Audit.items = []; renderApp(); return true; }

@@ -19,7 +19,7 @@ $env:GRADLE_USER_HOME = "E:\gradle-home"
 - `app/build/outputs/apk/release/app-release.apk`
 - 交付副本：`不挂刷题-当前交付/Android安装包/不挂刷题-release.apk`
 - 签名配置：`keystore/bugua-release.jks`（alias `bugua`），口令位于 `keystore.properties`；升级安装需继续使用同一 keystore。
-- 当前版本：`versionName 1.1.2` / `versionCode 19`。
+- 当前版本：`versionName 1.1.3` / `versionCode 20`。
 
 工程配置：`compileSdk 35`、`targetSdk 35`、`minSdk 24`、应用 ID `com.bugua.shuati`、应用名「不挂刷题」。工程目录含中文路径时，`gradle.properties` 已设置 `android.overridePathCheck=true`。
 
@@ -85,6 +85,7 @@ python tools/build_web.py
 - 已在 390×844 移动视口下用无头浏览器验证：首页、题库、刷题（答对 / 答错反馈与解析）、收藏夹、错题本、导入页、设置页渲染；并自动走通「导入 Markdown → 摘要 3/4 可用 → 一键批准 → 新题库 → 导出 JSON → 完整数据包 → 夜间主题 → 作答解析」全流程与原生保存桥接回调。
 - 已成功执行 `assembleDebug` 与 `assembleRelease`，并通过 `apksigner verify` 校验 Release 签名。
 - Release 1.0.6 已重新构建并校验签名，包内嵌页面与最新构建一致；无头浏览器已验证跟手翻页双页可见、内联批量管理、长按删除/题目编辑、导入来源无 AI 按钮、模板单列表下载完成页（微信转发/查看本地路径）、题库顶部搜题结果与批量编辑。
+- Release 1.1.3（versionCode 20）AI 核对与补全的选题页改为 G26「答题卡矩阵 + 大题卡」：客观题四类（单选/多选/判断/填空）按章排答题卡矩阵，三章默认收起、章头保留三色健康分布条与 `已选/总数`，简答/综合大题一题一张行式卡（题号、状态、小问数、含图、参考答案长度条、圆勾）直接可见；批量磁贴收成一排 4 个（客观题 / 缺答案 / 缺解析 / 已完整）＋「反选」「清空」；章标题与大题区可点开收起；格角不再打状态小点，状态看章头健康条、磁贴计数与预览条；点方格/大题卡即选并在预览条显示题型、题号、状态、小问数/答案字数/含图；任务选项压成一行四段。后端动作沿用 `ai:task / ai:toggle / ai:auditConfirm`，新增 `ai:fold`、`ai:mx`（整类/整章/反选）；新增 `tools/check_audit_ui.py`，`tools/check_ai_audit.py` 按新界面更新并全部通过；APK 已重新签名校验并替换交付包。
 - Release 1.1.2（versionCode 19）修复导入带图片 / 源文件附件的题库后，简答等作答点保存提示「本机空间不足，当前修改尚未保存。请导出数据包。」：Android 端整份学习数据原先存在 WebView localStorage（约 5 MB 配额），题库带入图片或原资料附件（data URL）后一超限，任何修改都写不进去。现改为 `MainActivity` 的 `AndroidBridge.readAppData()/writeAppData()` 把数据写入 App 内部文件 `files/app-data.json`（先写 `.tmp` 再原子替换，不受 5 MB 配额限制）；旧版存在 localStorage 的数据首次启动自动迁移到本机文件并清掉旧键。无头浏览器在构建后页面模拟「localStorage 写满（`setItem` 抛 `QuotaExceededError`）+ 6–7 MB 附件数据」验证：首次保存、6 MB 级保存、重启读回、旧数据迁移、简答题「保存作答并对照」全部成功且无空间不足提示；APK 已重新签名校验并替换交付包。
 - Release 1.1.1（versionCode 18）修复 AI 核对页「题目范围」分类多选点了没反应、也取消不掉：分组键本身带冒号（`status:answer`、`type:single`、`chapter:第一章`），Android 端解析 action 时把值截断成了 `type` / `chapter`，`groupQuestions` 取不到题目就直接返回，所以点分类没反馈；现改为保留冒号后的完整分组值，点一次整类选中、再点一次整类取消，题型与章节可叠加。同时取消「每次最多处理 20 题」的限制：进入核对页默认全选全部题目，可用分类或逐题任意勾选，超过 20 题按每批 4 题、最多 3 并发自动分段核对，进度与取消照旧。两端同步（小程序端只涉及去掉 20 题上限），新增 `android-app/tools/check_ai_audit.py` 在构建后的真实页面验证分类多选、逐题勾选与 60 题分批，`check_data.js`、`app.test.js` 也补了对应用例；APK 已重新签名校验并替换交付包。
 - Release 1.1（versionCode 17）首个大版本号：修复导入题库后偶发「当前数据尚未保存。解析内容无效」导致整个题库存不进去（PDF/Word 抽取与 AI 回包常带出换页符 \u000c 等控制字符、零宽字符，保存校验对整份数据从严，一道题不合规就整份写不进去；现导入清洗 + 保存前自动兜底清洗并截断超长字段，载入旧记录、导出/恢复同样先修复再校验）；首页新增一行「全部章节 ▾ / 全部题型 ▾」筛选（同时生效、行尾显示可练题数、无结果置灰）；导入上限提到 50 MB 并自动并行分批整理，公式内嵌离线 KaTeX，错误分类改为互斥计数；两端同步，真实浏览器与旧 WebView 回归、两端单测均通过，APK 已重新签名校验并替换交付包。
