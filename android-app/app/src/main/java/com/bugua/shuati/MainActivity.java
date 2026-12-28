@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -12,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -24,9 +26,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 
 public class MainActivity extends Activity {
@@ -139,20 +143,98 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == FILE_PICK_REQUEST) {
-            if (filePathCallback != null) {
-                Uri[] results = null;
-                if (resultCode == Activity.RESULT_OK && data != null) {
-                    Uri uri = data.getData();
-                    if (uri != null) {
-                        results = new Uri[]{uri};
-                    }
-                }
-                filePathCallback.onReceiveValue(results);
-                filePathCallback = null;
+            final ValueCallback<Uri[]> cb = filePathCallback;
+            filePathCallback = null;
+            if (cb == null) return;
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
+                cb.onReceiveValue(null);
+                return;
             }
+            final Uri uri = data.getData();
+            // 部分机型（如一加/ColorOS）WebView 直接读系统选择器返回的 content:// 会得到空文件，
+            // 先复制到 App 自己的缓存目录，再把 file:// 交给 WebView，文件名保持不变。
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    Uri copied = null;
+                    String err = null;
+                    try {
+                        copied = copyPickedToCache(uri);
+                    } catch (Exception e) {
+                        err = e.getMessage() != null ? e.getMessage() : e.toString();
+                    }
+                    final Uri fCopied = copied;
+                    final String fErr = err;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (fCopied != null) {
+                                cb.onReceiveValue(new Uri[]{fCopied});
+                            } else {
+                                Toast.makeText(MainActivity.this,
+                                        "读取所选文件失败：" + (fErr == null ? "未知错误" : fErr),
+                                        Toast.LENGTH_LONG).show();
+                                cb.onReceiveValue(null);
+                            }
+                        }
+                    });
+                }
+            }).start();
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    private Uri copyPickedToCache(Uri uri) throws Exception {
+        String name = null;
+        try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) name = c.getString(idx);
+            }
+        } catch (Exception ignored) {
+        }
+        if (name == null || name.trim().isEmpty()) {
+            name = uri.getLastPathSegment();
+            if (name != null && name.contains("/")) name = name.substring(name.lastIndexOf('/') + 1);
+        }
+        name = name == null ? "" : name.replace('/', '_').replace('\\', '_').replace('\0', '_').trim();
+        if (name.isEmpty()) name = "picked-file";
+        if (name.length() > 90) {
+            int dot = name.lastIndexOf('.');
+            String ext = (dot > 0 && name.length() - dot <= 12) ? name.substring(dot) : "";
+            name = name.substring(0, 90 - ext.length()) + ext;
+        }
+        File dir = new File(getCacheDir(), "picked");
+        deleteRecursive(dir);
+        if (!dir.mkdirs() && !dir.isDirectory()) throw new Exception("无法创建缓存目录");
+        File out = new File(dir, name);
+        long total = 0;
+        try (InputStream in = getContentResolver().openInputStream(uri);
+             FileOutputStream os = new FileOutputStream(out)) {
+            if (in == null) throw new Exception("系统未返回文件内容");
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > 80L * 1024 * 1024) throw new Exception("文件超过 80 MB");
+                os.write(buf, 0, n);
+            }
+        }
+        if (total <= 0) {
+            out.delete();
+            throw new Exception("读到的文件内容为空");
+        }
+        return Uri.fromFile(out);
+    }
+
+    private static void deleteRecursive(File f) {
+        if (f == null || !f.exists()) return;
+        if (f.isDirectory()) {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) deleteRecursive(k);
+        }
+        f.delete();
     }
 
     @Override
