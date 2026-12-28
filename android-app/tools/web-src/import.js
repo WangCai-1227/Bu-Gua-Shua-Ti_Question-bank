@@ -156,7 +156,7 @@ async function im6ExtractPdf(bytes){
   if(!curLine||Math.abs(curLine.ypdf-y)>3){curLine={ypdf:y,text:''};lines.push(curLine)}curLine.text+=(item.str||'')+(item.hasEOL?' ':'');
  }raw=raw.trim();if(raw.length<10){emptyPages++;scanPages.push(n)}text.push({page:n,text:raw});
  const needVision=raw.length<10||IM6_FIGURE_RE.test(raw);
- if(needVision){visionTotal++;if(pageImages.length<12){const viewport=page.getViewport({scale:1}),scale=Math.min(1.5,1100/viewport.width),view=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=view.width;canvas.height=view.height;await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;const url=canvas.toDataURL('image/jpeg',.83);pageImages.push({page:n,url});if(previews.length<3)previews.push(url);
+ if(needVision){visionTotal++;if(pageImages.length<48){const viewport=page.getViewport({scale:1}),scale=Math.min(1.5,1100/viewport.width),view=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=view.width;canvas.height=view.height;await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;const url=canvas.toDataURL('image/jpeg',.83);pageImages.push({page:n,url});if(previews.length<3)previews.push(url);
   if(raw.length<10){const sfigs=im6PageFigures(canvas,[],view);if(sfigs.length)pageFigures[n]=sfigs;}
   else{const figs=im6PageFigures(canvas,data.items,view);if(figs.length){
    let r2='',ly2=null;const rot=((typeof view.rotation==='number'?view.rotation:0)%360+360)%360!==0;for(const item of data.items){if(!('str'in item))continue;const tx=item.transform?.[4]||0,ty=item.transform?.[5]||0,wq=(item.width||String(item.str||'').length*7)*scale;let px,py;if(rot){const vp2=view.convertToViewportPoint(tx,ty);px=vp2[0];py=vp2[1];}else{px=tx*scale;py=(viewport.height-ty)*scale;}const cx=(px+wq/2)/canvas.width,cy=py/canvas.height;
@@ -290,7 +290,7 @@ function im6NormalizeQ(source,i,images=[]){
  const aliases={'单选':'single','单选题':'single','多选':'multiple','多选题':'multiple','判断':'judge','判断题':'judge','填空':'fill','填空题':'fill','简答':'short','简答题':'short','大题':'essay','综合题':'essay','综合大题':'essay'};let type=aliases[source.type]||source.type;
  let stem=im6CleanText(source.stem??source.text??'');
  if(!IM6_TYPE_NAMES[type])type=im6InferType(Array.isArray(source.options||source.answers)?(source.options||source.answers):[],source.answer??source.ok??null,stem);
- if(!IM6_TYPE_NAMES[type])throw Error('第 '+(i+1)+' 题题型无法识别');if(stem.length>20000)throw Error('第 '+(i+1)+' 题题干过长');if(!stem)throw Error('第 '+(i+1)+' 题缺少题干');const options=Array.isArray(source.options||source.answers)?(source.options||source.answers).map((x,idx)=>im6StripOptionPrefix(im6CleanText(x),idx)):[];let answer=source.answer??source.ok??null;
+ if(!IM6_TYPE_NAMES[type])throw Error('第 '+(i+1)+' 题题型无法识别');if(stem.length>20000)throw Error('第 '+(i+1)+' 题题干过长');if(!stem)throw Error('第 '+(i+1)+' 题缺少题干');const options=Array.isArray(source.options||source.answers)?Array.from(source.options||source.answers,(x,idx)=>{const s=im6StripOptionPrefix(im6CleanText(x),idx);return s.length>9000?s.slice(0,9000):s}):[];let answer=source.answer??source.ok??null;
  { const inline=im6StripInlineStemAnswer(stem,type,options,answer); stem=inline.stem; answer=inline.answer; if(!stem)throw Error('第 '+(i+1)+' 题缺少题干'); }
  if(type==='single'){if(typeof answer==='string'){const mm=answer.trim().match(/^(?:(?:参考)?答案\s*[:：]?\s*)?[（(【\[]?\s*(?:选项\s*)?([A-Ha-h])\s*[）)】\]]?[.。]?$/);if(mm)answer=mm[1].toUpperCase().charCodeAt(0)-65;else if(/^\d+$/.test(answer.trim()))answer=parseInt(answer.trim(),10);}}
  if(type==='multiple'){if(typeof answer==='string')answer=answer.toUpperCase().replace(/[^A-H]/g,'').split('').map(x=>x.charCodeAt(0)-65);if(Array.isArray(answer))answer=answer.map(x=>typeof x==='string'&&/^[A-H]$/i.test(x)?x.toUpperCase().charCodeAt(0)-65:x)}
@@ -301,12 +301,13 @@ function im6NormalizeQ(source,i,images=[]){
  const imageIds=Array.isArray(source.imageIds)?source.imageIds:source.imageId?[source.imageId]:[];const mappedImageIds=[...new Set(imageIds.map(id=>images.find(x=>x.id===id)?.assetId||id))];const image=typeof source.image==='string'&&/^data:image\//.test(source.image)?source.image:images.find(x=>imageIds.includes(x.id))?.url||'';
  return {id:source.id||uid('q'),type,typeName:IM6_TYPE_NAMES[type],stem,options,answer,analysis:im6CleanText(source.analysis??source.why??''),chapter:im6NormChapter(im6CleanText(source.chapter)),bank:String(source.bank||'导入题库'),tags:Array.isArray(source.tags)?[...new Set(source.tags.map(String).map(x=>x.trim()).filter(Boolean))].slice(0,40):[],image,mappedImageIds,imageIds:mappedImageIds,ready,pendingReason:ready?'':'参考答案缺失或选项与答案不匹配',favorite:false,mistakes:0,mastery:'待复习',aiFigurePending:source.aiFigurePending===true};
 }
+function im6DenseOptions(list){return Array.from(list||[],(x)=>x==null?'':String(x))}
 function im6ParseStandard(raw,images=[]){
  const input=raw.trim();if(input.startsWith('{')||input.startsWith('[')){const parsed=JSON.parse(input),qs=Array.isArray(parsed)?parsed:parsed.questions;if(!Array.isArray(qs))throw Error('JSON 需包含 questions 数组');return qs.map((q,i)=>im6NormalizeQ(q,i,images))}
  const records=[];let q=null,pending=[];
  for(const [i,lineRaw] of raw.split(/\r?\n/).entries()){
  const line=lineRaw.trim();if(!line)continue;let m;
- if((m=line.match(/^(?:#{1,4}\s*)?\d+[.、．)]\s*[\[【]([^\]】]*)[\]】]\s*(.+)$/))){if(q)records.push(q);q={type:m[1],stem:m[2],options:[],answer:null,imageIds:pending.slice()};pending=[];continue}
+ if((m=line.match(/^(?:#{1,4}\s*)?\d+[.、．)]\s*[\[【]([^\]】]*)[\]】]\s*(.+)$/))){if(q){q.options=im6DenseOptions(q.options);records.push(q)}q={type:m[1],stem:m[2],options:[],answer:null,imageIds:pending.slice()};pending=[];continue}
  if((m=line.match(/^图片[:：]\s*(.*)$/))){const ids=m[1].split(/[,，\s]+/).filter(Boolean);if(q)q.imageIds=(q.imageIds||[]).concat(ids);else pending=pending.concat(ids);continue}
  if(!q){if(/^(?:#|题库|课程|说明)/.test(line)||/^.*(?:复习资料|题库|试卷|试题|练习题)\s*$/.test(line))continue;throw Error('第 '+(i+1)+' 行无法识别。可转 AI 整理，无需重新选文件')}
  if((m=line.match(/^([A-H])[.、．)]\s*(.+)$/i))){q.options[m[1].toUpperCase().charCodeAt(0)-65]=m[2];continue}
@@ -316,7 +317,7 @@ function im6ParseStandard(raw,images=[]){
  if((m=line.match(/^!\[.*?\]\((data:image\/[^)]+)\)$/))){q.image=m[1];continue}
  q.stem+='\n'+line;
  }
- if(q)records.push(q);if(!records.length)throw Error('没有按模板识别到题目，可沿用本文件转到 AI 整理');if(records.length>500)throw Error('本轮一次最多解析 500 题，请拆分资料');return records.map((q,i)=>im6NormalizeQ(q,i,images));
+ if(q){q.options=im6DenseOptions(q.options);records.push(q)}if(!records.length)throw Error('没有按模板识别到题目，可沿用本文件转到 AI 整理');if(records.length>500)throw Error('本轮一次最多解析 500 题，请拆分资料');return records.map((q,i)=>im6NormalizeQ(q,i,images));
 }
 function im6RegisterJsonAssets(s,rawText){
  s._jsonAssetMap=null;if(s.kind!=='json')return;
@@ -421,7 +422,7 @@ function im6MapQuestions(records){
   if(fid)imageIds.push(fid);
   else if(s.kind==='pdf'||r.aiFigurePending===true)figurePending=true;
  }
- const q={id:uid('q'),bankId:'',type:r.type,stem:r.stem,options:[...(r.options||[])],answer:r.answer??null,analysis:r.analysis||'',chapter:r.chapter||'全部章节',tags:[...(r.tags||[])],imageIds,figurePending,ready:false,revision:1};if(r.emptyAccepted===true&&(q.type==='short'||q.type==='essay'))q.emptyAccepted=true;q.ready=im6QuestionReady(q);if(!q.ready&&['single','multiple','judge','fill'].includes(q.type)){if(q.type==='single'&&(!Number.isInteger(q.answer)||q.answer<0||q.answer>=q.options.length))q.answer=null;if(q.type==='multiple'&&(!Array.isArray(q.answer)||q.answer.some(x=>!Number.isInteger(x)||x<0||x>=q.options.length)))q.answer=null;}const out=v6Question(q,new Set(Object.keys(app.assets)),{draft:true});if(figurePending)out.figurePending=true;else delete out.figurePending;out.pendingReason=figurePending?'需要配图：自动裁剪未完成，请手动补充或确认无需配图':out.ready?'':'参考答案缺失或选项与答案不匹配';return out;
+ const q={id:uid('q'),bankId:'',type:r.type,stem:r.stem,options:Array.from(r.options||[],(x)=>{const s=im6CleanText(x==null?'':String(x));return s.length>9000?s.slice(0,9000):s}),answer:r.answer??null,analysis:r.analysis||'',chapter:r.chapter||'全部章节',tags:[...(r.tags||[])],imageIds,figurePending,ready:false,revision:1};if(r.emptyAccepted===true&&(q.type==='short'||q.type==='essay'))q.emptyAccepted=true;q.ready=im6QuestionReady(q);if(!q.ready&&['single','multiple','judge','fill'].includes(q.type)){if(q.type==='single'&&(!Number.isInteger(q.answer)||q.answer<0||q.answer>=q.options.length))q.answer=null;if(q.type==='multiple'&&(!Array.isArray(q.answer)||q.answer.some(x=>!Number.isInteger(x)||x<0||x>=q.options.length)))q.answer=null;}const out=v6Question(q,new Set(Object.keys(app.assets)),{draft:true});if(figurePending)out.figurePending=true;else delete out.figurePending;out.pendingReason=figurePending?'需要配图：自动裁剪未完成，请手动补充或确认无需配图':out.ready?'':'参考答案缺失或选项与答案不匹配';return out;
  });
 }
 function im6SetResults(records){

@@ -15,7 +15,7 @@ function normalizeSeedFiles(data) {
   var aboutOpen = false;
   /* 关于信息集中在此处：项目地址、QQ 群号与微信二维码均为真实信息；二维码由 build_web.py 内联 */
   const ABOUT = {
-    name: '不挂刷题', version: '1.1.5', tagline: '把资料变成自己的题库',
+    name: '不挂刷题', version: '1.1.6', tagline: '把资料变成自己的题库',
     intro: '一款面向课程复习的本地题库工具：把 PDF、Word、Excel 等资料整理成可练习、可背诵的题库，学习记录保存在本机。',
     author: '旺财', link: 'github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank', linkFull: 'https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank',
     qq: '1141135217', qr: '__ABOUT_QR__'
@@ -384,7 +384,7 @@ function normalizeSeedFiles(data) {
       return openSheet('继续处理已保存草稿', `<p class="muted">题目与配图已经保存。${source ? '可重新读取保留的 PDF 再继续 AI 整理。' : '可手动修正，或重新选择原文件做 AI 整理。'}</p>${source ? hButton('ai:reloadSource', '重新读取原 PDF', 'primary') : hButton('im:pick', '选择原资料', 'primary')}${hButton('im:issues:0', '手动处理草稿', 'secondary')}`);
     }
     if (assets.length && !ai6Session.vision) return openSheet('资料包含图片或含图原页', `<p class="muted">请配置支持图片输入的模型。也可明确选择只整理文字，原图仍保留，图文关系需自行核对。</p>${hButton('ai:settings', '修改模型配置', 'primary')}${s.raw.trim() ? hButton('ai:importText', '仅整理文字，图片不参与识别', 'secondary') : ''}`);
-    if (assets.length > 12 || (s.kind === 'pdf' && (s.visionTotal || 0) > 12)) return openSheet('含图页面较多', `<p class="muted">仅含文字的页面不受影响；单次最多发送 12 页含图页面或 12 张图片。请按章节拆分，不会截断后发送。</p>${hButton('im:pick', '选择拆分后的资料', 'primary')}${s.raw.trim() ? hButton('ai:importText', '仅整理文字，图片暂不识别', 'secondary') : ''}`);
+    if ((s.kind === 'pdf' && (s.visionTotal || 0) > 48) || (s.kind !== 'pdf' && assets.length > 12)) return openSheet('含图页面较多', `<p class="muted">仅含文字的页面不受影响；PDF 会按页分批发给模型识别（每批最多 10 张原页图），不会截断后发送。单份资料含图页超过 48 页时请先按章节拆分。</p>${hButton('im:pick', '选择拆分后的资料', 'primary')}${s.raw.trim() ? hButton('ai:importText', '仅整理文字，图片暂不识别', 'secondary') : ''}`);
     return ai6ConfirmImport(false);
   };
   ai6ConfirmAudit = function () {

@@ -19,7 +19,7 @@ $env:GRADLE_USER_HOME = "E:\gradle-home"
 - `app/build/outputs/apk/release/app-release.apk`
 - 交付副本：`不挂刷题-当前交付/Android安装包/不挂刷题-release.apk`
 - 签名配置：`keystore/bugua-release.jks`（alias `bugua`），口令位于 `keystore.properties`；升级安装需继续使用同一 keystore。
-- 当前版本：`versionName 1.1.5` / `versionCode 22`。
+- 当前版本：`versionName 1.1.6` / `versionCode 23`。
 
 工程配置：`compileSdk 35`、`targetSdk 35`、`minSdk 24`、应用 ID `com.bugua.shuati`、应用名「不挂刷题」。工程目录含中文路径时，`gradle.properties` 已设置 `android.overridePathCheck=true`。
 
@@ -85,6 +85,7 @@ python tools/build_web.py
 - 已在 390×844 移动视口下用无头浏览器验证：首页、题库、刷题（答对 / 答错反馈与解析）、收藏夹、错题本、导入页、设置页渲染；并自动走通「导入 Markdown → 摘要 3/4 可用 → 一键批准 → 新题库 → 导出 JSON → 完整数据包 → 夜间主题 → 作答解析」全流程与原生保存桥接回调。
 - 已成功执行 `assembleDebug` 与 `assembleRelease`，并通过 `apksigner verify` 校验 Release 签名。
 - Release 1.0.6 已重新构建并校验签名，包内嵌页面与最新构建一致；无头浏览器已验证跟手翻页双页可见、内联批量管理、长按删除/题目编辑、导入来源无 AI 按钮、模板单列表下载完成页（微信转发/查看本地路径）、题库顶部搜题结果与批量编辑。
+- Release 1.1.6（versionCode 23）① 本地解析（Excel/模板）不再因某题选项缺字母（如 A、C、D 有值、B 空）报「选项内容无效」整份失败：`im6ParseStandard` 按字母位补空、`im6NormalizeQ`/`im6MapQuestions` 用 `Array.from` 补齐稀疏数组并清洗/限制选项长度（>9000 截断），缺项题进待处理草稿，其余题照常导入；② PDF 含图页较多不再强制「仅整理文字」：`im6ExtractPdf` 原页渲染上限 12→48，`ai6PdfBatches` 按页分批（每批 ≤10 张原页图、≤ 约 4600 字，批首注明随附图片编号与页码），`ai6ImportRun` 按批发送并逐批登记 `imageAliases`；确认弹窗显示「N 批（每批最多 10 张原页图）」；仅当 PDF 含图页 >48 或非 PDF 图片 >12 才提示拆分。用用户 71 页电工电子 PDF 实测：13 批全部 200、约 54 秒，595 题中 566 题完整（仅文字版 529），37 题带图、图示题 30 题里 27 题自动配图。新增 `tools/check_import_parse.py`（本地解析缺选项 + PDF 分批识图模拟 SSE）全部通过。
 - Release 1.1.5（versionCode 22）修复部分机型（一加 / ColorOS 等）选完文件后导入拿不到内容（「对照资料原文」为空、本地解析失败）：`MainActivity.onActivityResult` 不再把系统选择器返回的 `content://` 直接交给 WebView，而是后台线程把文件复制到 `cacheDir/picked/`（保留原文件名，上限 80 MB），再把 `file://` 返回给页面；读取失败时 Toast 提示具体原因。APK 已重新签名校验并替换交付包。
 - Release 1.1.4（versionCode 21）AI 配置页「保存并测试连接」报错细化：`ai6Fetch` 非 2xx 时读取响应体并解析服务商的 `error.message`，按状态码给出原因（402 账户余额不足、401 密钥无效/失效、403 无权、400/404 模型或地址不对、429 限频、5xx 服务不可用），不再笼统提示“请检查地址、密钥、模型或额度”；同时 `ai:test` 改为只在测试通过后写本机，测试失败的新配置不再覆盖原本可用的已保存配置；新增 `C:/Temp` 同款回归 `tools/check_ai_config.py`（模拟 402/401/429/400/200 与失败不覆盖旧配置）并全部通过；APK 已重新签名校验并替换交付包。
 - Release 1.1.3（versionCode 20）AI 核对与补全的选题页改为 G26「答题卡矩阵 + 大题卡」：客观题四类（单选/多选/判断/填空）按章排答题卡矩阵，三章默认收起、章头保留三色健康分布条与 `已选/总数`，简答/综合大题一题一张行式卡（题号、状态、小问数、含图、参考答案长度条、圆勾）直接可见；批量磁贴收成一排 4 个（客观题 / 缺答案 / 缺解析 / 已完整）＋「反选」「清空」；章标题与大题区可点开收起；格角不再打状态小点，状态看章头健康条、磁贴计数与预览条；点方格/大题卡即选并在预览条显示题型、题号、状态、小问数/答案字数/含图；任务选项压成一行四段。后端动作沿用 `ai:task / ai:toggle / ai:auditConfirm`，新增 `ai:fold`、`ai:mx`（整类/整章/反选）；新增 `tools/check_audit_ui.py`，`tools/check_ai_audit.py` 按新界面更新并全部通过；APK 已重新签名校验并替换交付包。

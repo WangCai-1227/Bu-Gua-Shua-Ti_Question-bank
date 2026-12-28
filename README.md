@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
-  <img src="https://img.shields.io/badge/Version-1.1.5-2563eb?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.1.6-2563eb?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Java-17-f59e0b?style=flat-square&logo=openjdk&logoColor=white" alt="Java" />
   <img src="https://img.shields.io/badge/License-MIT-22c55e?style=flat-square" alt="License" />
   <img src="https://img.shields.io/badge/Data-Local--first-6366f1?style=flat-square" alt="Local-first" />
@@ -71,7 +71,7 @@
 
 ## 📦 下载安装
 
-直接下载：[**不挂刷题 1.1.5（versionCode 22，1.3 MB）**](https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank/releases/download/apk-1.15/bugua-shuati-1.1.5-v22.apk)，或到本仓库的 **Releases** 页面选择版本。
+直接下载：[**不挂刷题 1.1.6（versionCode 23，1.3 MB）**](https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank/releases/download/apk-1.16/bugua-shuati-1.1.6-v23.apk)，或到本仓库的 **Releases** 页面选择版本。
 
 - 📱 **系统要求**：Android 7.0（API 24）及以上
 - 🌱 **首次启动**：默认空题库，点击「从本地选择文件」导入资料，或从完整数据包恢复；也可以先看「开始教程」
@@ -179,6 +179,7 @@ python tools/build_web.py
 
 | 版本 | 日期 | 主要变更 |
 | --- | --- | --- |
+| **v1.1.6**（23） | 2026-12-28 | ① 修复本地解析 Excel/模板时「选项内容无效」导致整份资料失败（某题选项缺字母时选项数组出现空位，被校验拒绝；现按字母位补空并让该题进待处理，其余题照常入库）；② PDF 含图页较多时不再强制「仅整理文字」：按页自动分批（每批最多 10 张原页图 + 约 4600 字）带图识别，含图页上限提到 48 页，图示题的配图与答案识别更完整 |
 | **v1.1.5**（22） | 2026-12-28 | 修复部分机型（如一加 / ColorOS）选完本地文件后内容为空、本地解析与 AI 整理都拿不到原文：选文件后先复制到 App 缓存目录再交给页面，文件名保持不变；读取失败会明确提示原因 |
 | **v1.1.4**（21） | 2026-12-27 | AI 配置页测试连接报错说清楚：解析服务商返回的原因，`402` 明确提示余额不足、`401` 密钥无效、`400/404` 模型或地址不对、`429` 限频、`5xx` 服务不可用；并修复「测试失败的新密钥覆盖掉本机原本可用的配置」——现在只有测试通过才写入本机 |
 | **v1.1.3**（20） | 2026-12-27 | AI 核对与补全的选题页改版为「答题卡矩阵 + 行式大题卡」：客观题（单选/多选/判断/填空）按章排成答题卡矩阵，**章节默认收起**（只留编号、健康条与计数），简答/综合大题一题一卡直接可见；批量磁贴收成一排 4 个（客观题 / 缺答案 / 缺解析 / 已完整）＋ 反选、清空；章标题与大题区都可收起/展开；点方格或大题卡即选并在预览条显示题号、题型、状态、小问数、答案字数与含图标记；任务选项压成一行四段 |

@@ -206,8 +206,27 @@ function ai6Json(raw){
 async function ai6Test(){let job,started=false;try{ai6ReadConfig();started=true;job=ai6Start('test');ai6Notice='正在测试，只发送一句短提示。';renderApp();await ai6Fetch([{role:'user',content:'请只回复连接成功。'}],job,128,null,true);if(!ai6Active(job))return;ai6Done(job);Object.assign(ai6Session,{tested:true,testedIdentity:ai6Identity(),testedAt:Date.now()});ai6Persist();ai6Notice='连接测试通过。配置已保存在本机；更换配置后需要重新测试。';renderApp();showToast('连接测试通过，配置已保存')}catch(e){if(e.name==='AbortError'||job&&(ai6Job!==job||job.identity!==ai6Identity()))return;if(started){ai6Done(job);ai6Session.tested=false;ai6Session.testedIdentity=''}ai6Notice=e.message;renderApp();showToast(e.message)}}
 function ai6ConfigGate(purpose){ai6Pending=purpose;openSheet('先配置并测试 AI',`<p class="muted">填写个人 API 并测试连接，确认后才发送本次选中的资料。</p>${hButton('ai:settings','配置 API','primary')}${hButton('sheet:close','暂时不用','secondary')}`);}
 function ai6ImportAssets(){return importCtx.sourceAssetIds.filter(id=>app.assets[id]?.role==='image').map((id,i)=>({id:'img'+(i+1),assetId:id,url:assetUrl(id),page:app.assets[id].page}));}
-function beginAIImport(){const s=importCtx;if(!s.fileName)return showToast('请先选择资料');if(!aiReady())return ai6ConfigGate('import');const assets=ai6ImportAssets();if(s.kind==='draft'&&!s.raw.trim()){const source=s.sourceAssetIds.find(id=>app.assets[id]?.mime==='application/pdf');return openSheet('继续处理已保存草稿',`<p class="muted">题目与配图已经保存。${source?'可重新读取保留的 PDF 再继续 AI 整理。':'可手动修正，或重新选择原文件做 AI 整理。'}</p>${source?hButton('ai:reloadSource','重新读取原 PDF','primary'):hButton('im:pick','选择原资料','primary')}${hButton('im:issues:0','手动处理草稿','secondary')}`)}if(s.raw.length>90000)return openSheet('请先拆分资料',`<p class="muted">文字上限为 90,000 字符，当前 ${s.raw.length}。未发送内容。</p>${hButton('im:pick','选择拆分后的资料','primary')}`);if(assets.length&&!ai6Session.vision)return openSheet('资料包含图片或 PDF 原页',`<p class="muted">请配置支持图片输入的模型。也可明确选择只整理文字，原图仍保留，图文关系需自行核对。</p>${hButton('ai:settings','修改模型配置','primary')}${s.raw.trim()?hButton('ai:importText','仅整理文字，图片不参与识别','secondary'):''}`);if(assets.length>12||(s.kind==='pdf'&&s.visionTotal>12))return openSheet('含图页面较多',`<p class="muted">仅含文字的页面不受影响；本轮每次最多发送 12 页含图页面或 12 张图片。请按章节拆分，不会截断后发送。</p>${hButton('im:pick','选择拆分后的资料','primary')}${s.raw.trim()?hButton('ai:importText','仅整理文字，图片暂不识别','secondary'):''}`);return ai6ConfirmImport(false);}
-function ai6ConfirmImport(textOnly){const s=importCtx,assets=textOnly?[]:ai6ImportAssets();s.aiTextOnly=textOnly;ai6Pending='import';openSheet('确认发送这份资料',`<div class="card"><b>${hEsc(s.fileName)}</b><p>${hEsc(ai6HostOf(ai6Session.baseUrl))} · ${hEsc(ai6Session.model)}</p><p>${s.raw.length} 字符${assets.length?'，'+assets.length+' 张含图原页或图片':''}，可能产生 API 费用。</p></div>${textOnly?'<div class="demo-note">仅文字参加本次识别。原页保留，图文关系需要核对。</div>':''}<p class="muted im6-caption">结果先显示摘要。可一键批准完整题目，缺失答案保留待处理。模型可能漏题或判断错误，请结合原文抽查。</p>${hButton('ai:importRun','确认发送并整理','primary')}${hButton('sheet:close','取消','secondary')}`);}
+function beginAIImport(){const s=importCtx;if(!s.fileName)return showToast('请先选择资料');if(!aiReady())return ai6ConfigGate('import');const assets=ai6ImportAssets();if(s.kind==='draft'&&!s.raw.trim()){const source=s.sourceAssetIds.find(id=>app.assets[id]?.mime==='application/pdf');return openSheet('继续处理已保存草稿',`<p class="muted">题目与配图已经保存。${source?'可重新读取保留的 PDF 再继续 AI 整理。':'可手动修正，或重新选择原文件做 AI 整理。'}</p>${source?hButton('ai:reloadSource','重新读取原 PDF','primary'):hButton('im:pick','选择原资料','primary')}${hButton('im:issues:0','手动处理草稿','secondary')}`)}if(s.raw.length>90000)return openSheet('请先拆分资料',`<p class="muted">文字上限为 90,000 字符，当前 ${s.raw.length}。未发送内容。</p>${hButton('im:pick','选择拆分后的资料','primary')}`);if(assets.length&&!ai6Session.vision)return openSheet('资料包含图片或 PDF 原页',`<p class="muted">请配置支持图片输入的模型。也可明确选择只整理文字，原图仍保留，图文关系需自行核对。</p>${hButton('ai:settings','修改模型配置','primary')}${s.raw.trim()?hButton('ai:importText','仅整理文字，图片不参与识别','secondary'):''}`);if((s.kind==='pdf'&&(s.visionTotal||0)>48)||(s.kind!=='pdf'&&assets.length>12))return openSheet('含图页面较多',`<p class="muted">仅含文字的页面不受影响；PDF 会按页分批发给模型识别（每批最多 10 张原页图），不会截断后发送。单份资料含图页超过 48 页时请先按章节拆分。</p>${hButton('im:pick','选择拆分后的资料','primary')}${s.raw.trim()?hButton('ai:importText','仅整理文字，图片暂不识别','secondary'):''}`);return ai6ConfirmImport(false);}
+function ai6PdfBatches(s,assets){
+ const pages=(s.pageTexts||[]).filter(p=>p&&p.page).map(p=>({page:p.page,text:String(p.text||'')}));
+ if(!pages.length)return null;
+ const byPage={};(assets||[]).forEach(a=>{if(a.page!=null&&!byPage[a.page])byPage[a.page]=a});
+ if(!Object.keys(byPage).length)return null;
+ const MAX_IMG=10,MAX_CHARS=4600,out=[];let cur={texts:[],imgs:[],chars:0};
+ const flush=()=>{if(!cur.texts.length)return;out.push({text:cur.texts.join('\n\n'),assets:cur.imgs});cur={texts:[],imgs:[],chars:0}};
+ pages.forEach(p=>{
+  const img=byPage[p.page],add=img?1:0;
+  if(cur.texts.length&&(cur.imgs.length+add>MAX_IMG||(cur.chars+p.text.length>MAX_CHARS&&cur.imgs.length>0)))flush();
+  if(cur.texts.length&&cur.chars+p.text.length>MAX_CHARS&&!img&&!cur.imgs.length)flush();
+  cur.texts.push(p.text);cur.chars+=p.text.length+2;
+  if(img)cur.imgs.push(img);
+  if(cur.imgs.length>=MAX_IMG||cur.chars>=MAX_CHARS)flush();
+ });
+ flush();
+ out.forEach(b=>{if(b.assets.length)b.text='本次随附原页图片依次为：'+b.assets.map(a=>a.id+'（第 '+(a.page||'?')+' 页）').join('、')+'，按顺序随附，与下文对应页的题目配套；\n\n'+b.text});
+ return out.length?out:null;
+}
+function ai6ConfirmImport(textOnly){const s=importCtx,assets=textOnly?[]:ai6ImportAssets();s.aiTextOnly=textOnly;ai6Pending='import';const plan=(!textOnly&&assets.length&&s.kind==='pdf')?ai6PdfBatches(s,assets):null;const batchTxt=plan&&plan.length>1?plan.length+' 批（每批最多 10 张原页图）':(assets.length?assets.length+' 张含图原页或图片':'');openSheet('确认发送这份资料',`<div class="card"><b>${hEsc(s.fileName)}</b><p>${hEsc(ai6HostOf(ai6Session.baseUrl))} · ${hEsc(ai6Session.model)}</p><p>${s.raw.length} 字符${batchTxt?'，'+batchTxt:''}，可能产生 API 费用。</p></div>${textOnly?'<div class="demo-note">仅文字参加本次识别。原页保留，图文关系需要核对。</div>':''}<p class="muted im6-caption">结果先显示摘要。可一键批准完整题目，缺失答案保留待处理。模型可能漏题或判断错误，请结合原文抽查。</p>${hButton('ai:importRun','确认发送并整理','primary')}${hButton('sheet:close','取消','secondary')}`);}
 /* 校验并规范 AI 返回的 imageBox：兼容 0~1、0~100、0~1000 三种坐标；
    拒绝整页/大半页/成块文本区域，避免把整页当配图挂到题目上 */
 function im6NormBox(box){
@@ -248,12 +267,14 @@ async function ai6PrepareRecords(list,assets){
 async function ai6ImportRun(){
  if(!aiReady())return ai6ConfigGate('import');
  const s=importCtx,assets=s.aiTextOnly?[]:ai6ImportAssets();
- if(assets.length>12||s.raw.length>90000)return showToast('资料超过本轮上限，请先拆分');
+ const pdfPlan=(assets.length&&s.kind==='pdf')?ai6PdfBatches(s,assets):null;
+ if(!pdfPlan&&assets.length>12)return showToast('资料超过本轮上限，请先拆分');
+ if(s.raw.length>90000)return showToast('资料超过本轮上限，请先拆分');
  const job=ai6Start('import'),generation=im6Generation;
  s.method='ai';s.step='working';s.aiWarn='';closeSheet();
- const batches=assets.length?[s.raw]:aiSplitSource(s.raw,1800);
- const CONCURRENCY=3,MAX_REQUESTS=30,MAX_TOKENS=16000;
- const totalChars=batches.reduce((a,b)=>a+b.length,0)||1;
+ const batches=pdfPlan?pdfPlan:(assets.length?[{text:s.raw,assets}]:aiSplitSource(s.raw,1800).map(t=>({text:t,assets:[]})));
+ const CONCURRENCY=3,MAX_REQUESTS=Math.max(30,Math.min(70,batches.length*2+8)),MAX_TOKENS=16000;
+ const totalChars=batches.reduce((a,b)=>a+(b.text||'').length,0)||1;
  const prog={parsed:0,issues:0,percent:0,batch:1,batches:batches.length,done:0,running:0,hint:''};ai6Progress=prog;
  const active=[],results=new Array(batches.length),errorsList=[],finished=batches.map(()=>false);
  let nextIdx=0,doneCount=0,doneChars=0,doneParsed=0,doneIssues=0,skippedBad=0,lastPaint=0,slotsFree=CONCURRENCY,requestCount=0;
@@ -268,14 +289,15 @@ async function ai6ImportRun(){
   prog.hint=(parsed===0&&thinking)?'模型正在思考，随后逐题输出…':'';
   const now=Date.now();if(force||now-lastPaint>140){lastPaint=now;renderApp()}
  };
- const ask=async(chunk,splitDepth,retryCount)=>{
+ const ask=async(batch,splitDepth,retryCount)=>{
+  const chunk=batch.text||'',batchAssets=batch.assets||[];
   if(!alive())return{records:[],canceled:true};
   if(requestCount>=MAX_REQUESTS){doneChars+=chunk.length;doneIssues+=1;paint(true);return{records:[],error:'请求次数达到上限，已停止继续拆分'}}
   requestCount++;await acquire();if(!alive()){release();return{records:[],canceled:true}}
   const sub=ai6ChildJob(job),tally=ai6Tally(),slot={tally,chars:chunk.length,reasoning:0};active.push(slot);
   let text='',err=null;
   try{
-   const content=[{type:'text',text:'请把复习资料整理为严格JSON对象 {questions:[{type:single|multiple|judge|fill|short|essay,stem,options:[],answer,analysis,chapter,tags:[],imageIds:[]}]}。单选答案用0起始索引，多选用索引数组，判断用布尔，填空用每空字符串数组，简答和综合大题用参考答案字符串。严禁自行解题、推导或补全答案：只有原文明确写出的参考答案（答案行、括号内标注、判断题的√/×等）才能填入 answer；原文没有明确答案的一律设 null、analysis 留空，不要凭知识自行作答，不要编造解析。不要漏题、不要合并题目：按原文顺序逐题输出，独立题目分别成题，综合题保留小问。题干中若原文括号里写有答案（如“（ A ）”“（ D ）”“（√）”“（答案：D）”），必须把该答案标注从题干中移除——句中空位改成“（ ）”，句末标注直接删去——并把该字母或对错写入 answer，绝不能把答案字母留在题干里。options 只保留选项内容本身：去掉“A.”“A、”“(A)”等序号前缀，不改变选项文字与公式，不要丢选项。图片/原页仅在题目必须依赖它才能作答（如含图、图表、扫描页）时，才在imageIds中填对应编号img1、img2…；文字已完整、可直接作答的纯文字题，imageIds必须为空数组，禁止给纯文字题关联整页图片。若题目需要配图且图来自随附页图片（扫描页、整页图或照片），为该题增加imageBox字段：[x0,y0,x1,y1]，是相对所引用图片宽高的0到1归一化坐标，只框住该题所需的图/图题区域，框的宽高通常都不超过页面的 80%，不要把整页、整块题干或其他题目框进去，不要框整页；同时imageIds填对应图片编号img1、img2…。如果无法确定图形位置或文字已足够作答，就不要返回 imageBox。纯文字题不要返回imageBox。章节：chapter 只有原文出现明确章节标题（如“第一章 …”“Chapter 1”“1.1 …”）时才填该标题；原文没有章节标题，或只是“一、选择题 / 二、填空题”这类题型分区时，chapter 一律填“全部章节”，不要按题型、题号或内容自行编造章节名。tags 仅填原文明确出现的关键词，没有就填空数组。公式与符号：数学、物理、电路等公式一律用 LaTeX 表示并放进定界符，行内公式用 \\(...\\)，独占一行的公式用 \\[...\\]；例如 \\(Y=\\overline{A}+\\overline{A}B\\)、\\(S_1S_0\\)、\\(\\frac{a}{b}\\)。不要用撇号代替上划线，也不要用图片代替能用文本表达的公式；电路图、波形图、坐标图等图形仍用 imageBox 裁剪。JSON 字符串中的反斜杠按 JSON 规则转义为双反斜杠。仅返回JSON。\n来源文字\n'+chunk}].concat(assets.map((a)=>({type:'image_url',image_url:{url:a.url}})));
+   const content=[{type:'text',text:'请把复习资料整理为严格JSON对象 {questions:[{type:single|multiple|judge|fill|short|essay,stem,options:[],answer,analysis,chapter,tags:[],imageIds:[]}]}。单选答案用0起始索引，多选用索引数组，判断用布尔，填空用每空字符串数组，简答和综合大题用参考答案字符串。严禁自行解题、推导或补全答案：只有原文明确写出的参考答案（答案行、括号内标注、判断题的√/×等）才能填入 answer；原文没有明确答案的一律设 null、analysis 留空，不要凭知识自行作答，不要编造解析。不要漏题、不要合并题目：按原文顺序逐题输出，独立题目分别成题，综合题保留小问。题干中若原文括号里写有答案（如“（ A ）”“（ D ）”“（√）”“（答案：D）”），必须把该答案标注从题干中移除——句中空位改成“（ ）”，句末标注直接删去——并把该字母或对错写入 answer，绝不能把答案字母留在题干里。options 只保留选项内容本身：去掉“A.”“A、”“(A)”等序号前缀，不改变选项文字与公式，不要丢选项。图片/原页仅在题目必须依赖它才能作答（如含图、图表、扫描页）时，才在imageIds中填对应编号img1、img2…；文字已完整、可直接作答的纯文字题，imageIds必须为空数组，禁止给纯文字题关联整页图片。若题目需要配图且图来自随附页图片（扫描页、整页图或照片），为该题增加imageBox字段：[x0,y0,x1,y1]，是相对所引用图片宽高的0到1归一化坐标，只框住该题所需的图/图题区域，框的宽高通常都不超过页面的 80%，不要把整页、整块题干或其他题目框进去，不要框整页；同时imageIds填对应图片编号img1、img2…。如果无法确定图形位置或文字已足够作答，就不要返回 imageBox。纯文字题不要返回imageBox。章节：chapter 只有原文出现明确章节标题（如“第一章 …”“Chapter 1”“1.1 …”）时才填该标题；原文没有章节标题，或只是“一、选择题 / 二、填空题”这类题型分区时，chapter 一律填“全部章节”，不要按题型、题号或内容自行编造章节名。tags 仅填原文明确出现的关键词，没有就填空数组。公式与符号：数学、物理、电路等公式一律用 LaTeX 表示并放进定界符，行内公式用 \\(...\\)，独占一行的公式用 \\[...\\]；例如 \\(Y=\\overline{A}+\\overline{A}B\\)、\\(S_1S_0\\)、\\(\\frac{a}{b}\\)。不要用撇号代替上划线，也不要用图片代替能用文本表达的公式；电路图、波形图、坐标图等图形仍用 imageBox 裁剪。JSON 字符串中的反斜杠按 JSON 规则转义为双反斜杠。仅返回JSON。\n来源文字\n'+chunk}].concat(batchAssets.map((a)=>({type:'image_url',image_url:{url:a.url}})));
    text=await ai6Fetch([{role:'system',content:'谨慎整理用户资料，只提取原文信息，不自行解题或补写答案，不编造内容。仅返回严格JSON。'},{role:'user',content}],sub,MAX_TOKENS,(full,rLen)=>{slot.reasoning=rLen||0;tally.feed(full);paint(false)});
   }catch(e){err=e}finally{release()}
   const ai=active.indexOf(slot);if(ai>=0)active.splice(ai,1);
@@ -284,7 +306,7 @@ async function ai6ImportRun(){
    try{
     const p=ai6Json(text),list=Array.isArray(p)?p:(p&&p.questions);
     if(!Array.isArray(list)||!list.length)throw Error('结果需包含候选题');
-    if(assets.length)for(const a of assets)s.imageAliases[a.id]=a.assetId;
+    if(batchAssets.length)for(const a of batchAssets)s.imageAliases[a.id]=a.assetId;
     const records=[];let bad=0;
     for(let i=0;i<list.length;i++){try{records.push(im6NormalizeQ(list[i],i))}catch(e){bad++}}
     if(!records.length)throw Error('本段题目格式无法识别');
@@ -295,7 +317,7 @@ async function ai6ImportRun(){
   const msg=(err&&err.message)||'AI 整理未完成';
   if(/HTTP (429|5\d\d)|超时|无法连接|网络/.test(msg)&&retryCount<2){await new Promise((r)=>setTimeout(r,700*(retryCount+1)));if(!alive())return{records:[],canceled:true};return ask(chunk,splitDepth,retryCount+1)}
   const splittable=/长度限制|完整 JSON|候选题|格式|响应格式|未返回可用内容/.test(msg);
-  if(splittable&&chunk.length>360&&splitDepth<4){const parts=ai6SplitHalf(chunk);if(parts.length===2&&parts[0].length&&parts[1].length){const both=await Promise.all([ask(parts[0],splitDepth+1,0),ask(parts[1],splitDepth+1,0)]);if(both[0].canceled||both[1].canceled)return{records:[],canceled:true};return{records:(both[0].records||[]).concat(both[1].records||[]),error:[both[0].error,both[1].error].filter(Boolean).join('；')}}}
+  if(splittable&&chunk.length>360&&splitDepth<4){const parts=ai6SplitHalf(chunk);if(parts.length===2&&parts[0].length&&parts[1].length){const both=await Promise.all([ask({text:parts[0],assets:batchAssets},splitDepth+1,0),ask({text:parts[1],assets:batchAssets},splitDepth+1,0)]);if(both[0].canceled||both[1].canceled)return{records:[],canceled:true};return{records:(both[0].records||[]).concat(both[1].records||[]),error:[both[0].error,both[1].error].filter(Boolean).join('；')}}}
   doneChars+=chunk.length;doneIssues+=1;paint(true);return{records:[],error:msg};
  };
  try{
