@@ -15,7 +15,7 @@ function normalizeSeedFiles(data) {
   var aboutOpen = false;
   /* 关于信息集中在此处：项目地址、QQ 群号与微信二维码均为真实信息；二维码由 build_web.py 内联 */
   const ABOUT = {
-    name: '不挂刷题', version: '1.1.6', tagline: '把资料变成自己的题库',
+    name: '不挂刷题', version: '1.1.7', tagline: '把资料变成自己的题库',
     intro: '一款面向课程复习的本地题库工具：把 PDF、Word、Excel 等资料整理成可练习、可背诵的题库，学习记录保存在本机。',
     author: '旺财', link: 'github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank', linkFull: 'https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank',
     qq: '1141135217', qr: '__ABOUT_QR__'
@@ -647,6 +647,7 @@ function normalizeSeedFiles(data) {
   const __syncScreenTitle = screenTitle;
   screenTitle = function () {
     if (ui.screen === 'template') return '导入模板';
+    if (ui.screen === 'practice') { const ss = activeStudySession(); if (ss && ss.mode === 'memory') return '背诵'; }
     return __syncScreenTitle.apply(this, arguments);
   };
   function copyText(text) {

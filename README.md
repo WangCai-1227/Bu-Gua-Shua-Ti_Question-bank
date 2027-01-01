@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
-  <img src="https://img.shields.io/badge/Version-1.1.6-2563eb?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.1.7-2563eb?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Java-17-f59e0b?style=flat-square&logo=openjdk&logoColor=white" alt="Java" />
   <img src="https://img.shields.io/badge/License-MIT-22c55e?style=flat-square" alt="License" />
   <img src="https://img.shields.io/badge/Data-Local--first-6366f1?style=flat-square" alt="Local-first" />
@@ -35,7 +35,7 @@
 - 🗂️ **题目管理**：题库页与题目目录均支持当前页内联批量管理、长按删除；题目可编辑题干、选项、答案、解析、章节、标签和配图；题目目录提供与题型、搜索联动的「错误分类」筛选（待补答案、答案异常、选项不完整、疑似重复、配图待处理；分类互斥不再重复计数），并支持跨题库搜题。
 - 🔎 **首页章节 / 题型筛选**：课程名下方一行「全部章节 ▾ / 全部题型 ▾」，斜杠分隔、共用一条细底线，选中项变主题蓝并带短下划线；两个条件同时生效，行尾直接显示「可练 N 题」，无结果时提示「没有可练题目」并置灰开始按钮，练习范围与续练判断都跟着筛选走。
 - 📚 **练习与复习**：顺序练习、随机练习、背诵模式和模拟考试。刷题页无顶部标题栏，选项按内容自动紧凑排版，左右拖动跟手翻页切题；答题卡、收藏、不确定、笔记、错题本、收藏夹和统计一应俱全。
-- 🧠 **背诵模式**：进入后默认展开选项、参考答案、解析与自评，不需要再点「查看答案」；正确项自动标出，背诵自评不计入客观正确率。
+- 🧠 **背诵模式**：进入后默认展开选项、参考答案、解析与自评，不需要再点「查看答案」；正确项自动标出，背诵自评不计入客观正确率。点「背诵这份题库」可先**按章节、题型多选背诵范围**（两排磁贴带实时题数，可叠加，点「全部」清空该维度），背诵中也能在设置里查看 / 重选范围或接着上次进度，背完可「再背一轮」沿用同一范围。
 - 📤 **数据导出与备份**：题库可导出为 JSON、Markdown、Word、Excel 或带图片的 ZIP；完整数据包包含题目、图片、源文件、草稿、收藏、错题、笔记、练习进度、考试和设置（不含 API 密钥），支持保存、转发和校验后恢复。
 - 🎨 **个性化与界面**：三套主题配色、浅色 / 深色 / 跟随系统、四档题目字号、新手蒙版引导；设置页末尾为可折叠的「关于与反馈」Bento 磁贴，内含关于我们、建议与反馈（微信二维码）、项目地址和 QQ 群。
 - 🤖 **可选 AI 辅助**（默认关闭）：自行填写兼容 Chat Completions 的 HTTPS 接口、模型和密钥，用于把非标准资料整理成题目，或核对答案与补全解析（详见下方「AI 解析与 AI 补充」）。
@@ -66,12 +66,15 @@
 | ![首页](docs/screenshots/01-home.png) | ![题库页](docs/screenshots/02-library.png) | ![题目目录](docs/screenshots/03-questions.png) |
 | **刷题页** | **背诵模式（默认展开答案与自评）** | **设置页：Bento 磁贴** |
 | ![刷题页](docs/screenshots/04-practice.png) | ![背诵模式](docs/screenshots/05-memory.png) | ![设置页](docs/screenshots/06-settings.png) |
+| **选择背诵范围（章节 / 题型）** | **预填当前范围，可继续背诵** | **背诵设置里查看 / 重选范围** |
+| --- | --- | --- |
+| ![选择背诵范围](docs/screenshots/11-recite-range.png) | ![继续背诵](docs/screenshots/12-recite-resume.png) | ![背诵设置](docs/screenshots/13-recite-settings.png) |
 
 ---
 
 ## 📦 下载安装
 
-直接下载：[**不挂刷题 1.1.6（versionCode 23，1.3 MB）**](https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank/releases/download/apk-1.16/bugua-shuati-1.1.6-v23.apk)，或到本仓库的 **Releases** 页面选择版本。
+直接下载：[**不挂刷题 1.1.7（versionCode 24，1.3 MB）**](https://github.com/WangCai-1227/Bu-Gua-Shua-Ti_Question-bank/releases/download/apk-1.17/bugua-shuati-1.1.7-v24.apk)，或到本仓库的 **Releases** 页面选择版本。
 
 - 📱 **系统要求**：Android 7.0（API 24）及以上
 - 🌱 **首次启动**：默认空题库，点击「从本地选择文件」导入资料，或从完整数据包恢复；也可以先看「开始教程」
@@ -179,6 +182,7 @@ python tools/build_web.py
 
 | 版本 | 日期 | 主要变更 |
 | --- | --- | --- |
+| **v1.1.7**（24） | 2027-01-01 | 背诵可按章节 / 题型选范围：题库详情点「背诵这份题库」先弹出「选择背诵范围」——章节、题型两排多选磁贴（带实时题数、可叠加、点「全部」清空该维度），底部实时显示「N 题 · 章节 · 题型」，0 题时禁用主按钮；开始后只背所选范围，顶部标题显示「背诵」；背诵中「设置」显示当前范围并可「重新选择」（预填当前范围，主按钮变成「继续背诵 · 第 x / n 题」），改范围会提示将替换上次进度并提供「继续上次背诵」；本轮结束「再背一轮」沿用同一模式与范围（不再跳回默认顺序练习）；首页默认背诵时按钮为「开始背诵」，筛选章节 / 题型后可直接进入背诵；首页「继续背诵」会回到背诵会话，不再被默认顺序练习覆盖 |
 | **v1.1.6**（23） | 2026-12-28 | ① 修复本地解析 Excel/模板时「选项内容无效」导致整份资料失败（某题选项缺字母时选项数组出现空位，被校验拒绝；现按字母位补空并让该题进待处理，其余题照常入库）；② PDF 含图页较多时不再强制「仅整理文字」：按页自动分批（每批最多 10 张原页图 + 约 4600 字）带图识别，含图页上限提到 48 页，图示题的配图与答案识别更完整 |
 | **v1.1.5**（22） | 2026-12-28 | 修复部分机型（如一加 / ColorOS）选完本地文件后内容为空、本地解析与 AI 整理都拿不到原文：选文件后先复制到 App 缓存目录再交给页面，文件名保持不变；读取失败会明确提示原因 |
 | **v1.1.4**（21） | 2026-12-27 | AI 配置页测试连接报错说清楚：解析服务商返回的原因，`402` 明确提示余额不足、`401` 密钥无效、`400/404` 模型或地址不对、`429` 限频、`5xx` 服务不可用；并修复「测试失败的新密钥覆盖掉本机原本可用的配置」——现在只有测试通过才写入本机 |

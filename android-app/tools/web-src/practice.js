@@ -26,6 +26,49 @@ function startStudy(bankId,mode='daily',ids=null){
  if(!order.length)return showToast('当前没有答案完整的可练题目，可先编辑或补齐答案');if(mode==='random')order=studyShuffle(order);
  app.sessions[bankId].practice=studyCreate(bankId,mode,order);studyNavigate(bankId,'practice')
 }
+/* ===== 背诵范围：可选题型 / 章节 ===== */
+let studyRangeDraft=null,studyLastFinished=null;
+function studyRangeLabel(q){return String(q&&q.chapter||'').trim()||'全部章节'}
+function studyRangeChapters(bank){const out=[];(bank&&bank.questions||[]).forEach(q=>{const c=studyRangeLabel(q);if(c!=='全部章节'&&out.indexOf(c)<0)out.push(c)});return out}
+function studyRangeTypes(bank){return Object.keys(studyTypeNames).filter(t=>(bank&&bank.questions||[]).some(q=>q.type===t))}
+function studyRangePool(bank){return (bank&&bank.questions||[]).filter(studyReady)}
+function studyRangeMatch(q,ch,ty){return (!ch.length||ch.indexOf(studyRangeLabel(q))>=0)&&(!ty.length||ty.indexOf(q.type)>=0)}
+function studyRangeIds(bank,range){const ch=range&&range.chapters||[],ty=range&&range.types||[];return studyRangePool(bank).filter(q=>studyRangeMatch(q,ch,ty)).map(q=>q.id)}
+function studyRangeFromIds(bank,ids){
+ const pool=studyRangePool(bank),set=new Set(ids||[]),allCh=studyRangeChapters(bank),allTy=studyRangeTypes(bank),chs=[],tys=[];
+ pool.forEach(q=>{if(!set.has(q.id))return;const c=studyRangeLabel(q);if(c!=='全部章节'&&chs.indexOf(c)<0)chs.push(c);if(tys.indexOf(q.type)<0)tys.push(q.type)});
+ return {chapters:chs.length&&chs.length<allCh.length?allCh.filter(c=>chs.indexOf(c)>=0):[],types:tys.length&&tys.length<allTy.length?allTy.filter(t=>tys.indexOf(t)>=0):[]};
+}
+function studyRangeText(bank,range){const ch=range&&range.chapters||[],ty=range&&range.types||[];return (ch.length?ch.join('、'):'全部章节')+' · '+(ty.length?ty.map(t=>studyTypeNames[t]||t).join('、'):'全部题型')}
+function studyRangeSame(a,b){return !!a&&!!b&&a.length===b.length&&a.every((id,i)=>id===b[i])}
+function studyMemorySession(bankId){const s=app.sessions&&app.sessions[bankId]&&app.sessions[bankId].practice;return s&&s.mode==='memory'?s:null}
+function studyRangeOf(bank,s){return s?studyRangeFromIds(bank,s.order):{chapters:[],types:[]}}
+function paintStudyRange(){
+ const d=studyRangeDraft,bank=d&&bankById(d.bankId);if(!bank){closeSheet();return}
+ const chs=studyRangeChapters(bank),tys=studyRangeTypes(bank),pool=studyRangePool(bank);
+ d.chapters=chs.filter(c=>d.chapters.indexOf(c)>=0);d.types=tys.filter(t=>d.types.indexOf(t)>=0);
+ const ch=d.chapters,ty=d.types,ids=studyRangeIds(bank,d),n=ids.length;
+ const mem=studyMemorySession(bank.id),same=!!mem&&studyRangeSame(mem.order,ids);
+ const cur=app.sessions&&app.sessions[bank.id]&&app.sessions[bank.id].practice,other=cur&&cur.mode!=='memory'?cur:null;
+ const chip=(act,on,text,num)=>'<button type="button" class="rg-chip'+(on?' on':'')+'" data-act="'+hEsc(act)+'" aria-pressed="'+(on?'true':'false')+'">'+hEsc(text)+(num==null?'':'<small>'+num+'</small>')+'</button>';
+ const chRow=chs.length>1?'<section class="rg-block"><div class="rg-h"><b>章节</b><span>可多选，不选就是全部</span></div><div class="rg-chips">'+chip('pq:memCh:all',!ch.length,'全部')+chs.map((c,i)=>{const cnt=pool.filter(q=>studyRangeLabel(q)===c&&studyRangeMatch(q,[],ty)).length;return chip('pq:memCh:'+i,ch.indexOf(c)>=0,c,cnt)}).join('')+'</div></section>':'';
+ const tyRow=tys.length>1?'<section class="rg-block"><div class="rg-h"><b>题型</b><span>可多选，不选就是全部</span></div><div class="rg-chips">'+chip('pq:memTy:all',!ty.length,'全部')+tys.map(t=>{const cnt=pool.filter(q=>q.type===t&&studyRangeMatch(q,ch,[])).length;return chip('pq:memTy:'+t,ty.indexOf(t)>=0,studyTypeNames[t]||t,cnt)}).join('')+'</div></section>':'';
+ const rangeTxt=studyRangeText(bank,d);
+ const sum=n?'<div class="rg-sum"><b>'+n+'</b><span>题 · '+hEsc(rangeTxt)+'</span></div>':'<div class="rg-sum zero"><b>0</b><span>题 · '+hEsc(rangeTxt)+'，没有符合条件的题目</span></div>';
+ const primary=n?(same?hButton('pq:memResume:'+bank.id,'继续背诵 · 第 '+(mem.pos+1)+' / '+mem.order.length+' 题','primary'):hButton('pq:memGo','开始背诵 · '+n+' 题','primary')):'<button type="button" class="btn primary" disabled>没有可背诵的题目</button>';
+ const resume=mem&&!same?hButton('pq:memResume:'+bank.id,'继续上次背诵（第 '+(mem.pos+1)+' / '+mem.order.length+' 题）','secondary rg-resume'):'';
+ const note=mem&&!same?'<p class="rg-note">开始后会用新范围替换上次进度（上次背到第 '+(mem.pos+1)+' / '+mem.order.length+' 题）。</p>':other?'<p class="rg-note">开始后会替换当前进行中的练习（第 '+(other.pos+1)+' / '+other.order.length+' 题）。</p>':'';
+ const empty=chs.length<2&&tys.length<2?'<p class="muted rg-empty">这份题库只有一种题型、一个章节，不用再分范围，直接开始就行。</p>':'';
+ const keep=document.querySelector('.sheet .sheet-body'),top=keep?keep.scrollTop:0;
+ openSheet('选择背诵范围','<div class="rg-sheet"><p class="rg-lede"><b>'+hEsc(bank.name)+'</b><span>共 '+pool.length+' 道可背题</span></p>'+empty+chRow+tyRow+sum+note+primary+resume+'<div class="rg-cancel">'+hButton('sheet:close','取消','quiet')+'</div></div>');
+ const body=document.querySelector('.sheet .sheet-body');if(body&&top)body.scrollTop=top;
+}
+function openStudyRange(bankId){
+ const bank=bankById(bankId)||bankById(app.currentBankId)||bankById(activeStudyBankId());if(!bank)return showToast('请先选择一份题库');
+ const mem=studyMemorySession(bank.id),base=mem?studyRangeOf(bank,mem):{chapters:[],types:[]};
+ studyRangeDraft={bankId:bank.id,chapters:(base.chapters||[]).slice(),types:(base.types||[]).slice()};
+ paintStudyRange();
+}
 function startExam(bankId,count,minutes){
  const b=bankById(bankId);if(!b)return showToast('题库不存在');if(!app.sessions[bankId])app.sessions[bankId]={practice:null,exam:null};
  const previous=app.sessions[bankId].exam;if(previous){studyNavigate(bankId,'exam');if(previous.deadline<=Date.now())finishStudyExam(bankId,true);return}
@@ -105,7 +148,7 @@ function showExamHistory(id){navigate('history',{id})}
 function finishStudyPractice(){
  const s=activeStudySession();if(!s||s.mode==='exam')return;
  const done=s.order.filter(id=>s.submitted[id]||s.selfGrades[id]),objective=s.order.map(id=>studyQuestion(s,id)).filter(q=>q&&studyObjective(q)&&s.submitted[q.id]),correct=objective.filter(q=>studyCorrect(q,s.answers[q.id])).length;
- const bankId=s.bankId;app.sessions[bankId].practice=null;studySave();studyRefresh();openSheet('本轮练习结束',`<div class="study-score"><b>${done.length}</b><span>本轮已完成 / ${s.order.length} 题</span><small>${s.mode==='memory'?'背诵自评不计入客观正确率':'客观题答对 '+correct+' / '+objective.length}</small></div><p class="muted">未作答的题目没有计入本轮正确率，错题与收藏仍保留。</p>${hButton('pq:restart:'+bankId,'再练一轮','primary')}${hButton('rv:open:mistakes','查看错题本','secondary')}${hButton('pq:library','返回题库','quiet')}`)
+ const bankId=s.bankId;studyLastFinished={bankId,mode:s.mode,order:s.order.slice()};app.sessions[bankId].practice=null;studySave();studyRefresh();openSheet('本轮练习结束',`<div class="study-score"><b>${done.length}</b><span>本轮已完成 / ${s.order.length} 题</span><small>${s.mode==='memory'?'背诵自评不计入客观正确率':'客观题答对 '+correct+' / '+objective.length}</small></div><p class="muted">未作答的题目没有计入本轮正确率，错题与收藏仍保留。</p>${hButton('pq:again',s.mode==='memory'?'再背一轮':'再练一轮','primary')}${hButton('rv:open:mistakes','查看错题本','secondary')}${hButton('pq:library','返回题库','quiet')}`)
 }
 function studyGrade(q,s,grade){const first=s.selfGrades[q.id]===undefined;s.selfGrades[q.id]=grade;const r=studyRecord(q);if(first&&s.mode==='memory'&&findQuestion(q.id))r.attempts.push({at:Date.now(),mode:'memory',answer:null,correct:null});if(grade==='known'){r.mastery='mastered';r.uncertain=false}else{r.mastery=grade==='vague'?'learning':'pending';r.uncertain=true}studySave()}
 function practiceInput(name,value){
@@ -117,6 +160,25 @@ function practiceAction(action){
  clearTimeout(studyAutoTimer);
  if(cmd==='library'){closeSheet();navigate('library');return true}
  if(cmd==='restart'){closeSheet();startStudy(value||app.currentBankId,app.settings.mode||'daily',studyQuestionIds(value||app.currentBankId));return true}
+ if(cmd==='memPick'){openStudyRange(value||activeStudyBankId());return true}
+ if(cmd==='memCh'||cmd==='memTy'){
+  const d=studyRangeDraft,bk=d&&bankById(d.bankId);if(!bk)return true;
+  if(cmd==='memCh'){const list=studyRangeChapters(bk);if(value==='all')d.chapters=[];else{const c=list[Number(value)];if(c==null)return true;d.chapters=d.chapters.indexOf(c)>=0?d.chapters.filter(x=>x!==c):list.filter(x=>x===c||d.chapters.indexOf(x)>=0)}}
+  else{const list=studyRangeTypes(bk);if(value==='all')d.types=[];else if(list.indexOf(value)>=0)d.types=d.types.indexOf(value)>=0?d.types.filter(x=>x!==value):list.filter(x=>x===value||d.types.indexOf(x)>=0)}
+  paintStudyRange();return true;
+ }
+ if(cmd==='memGo'){
+  const d=studyRangeDraft,bk=d&&bankById(d.bankId);if(!bk)return true;
+  const ids=studyRangeIds(bk,d);if(!ids.length){showToast('没有符合条件的题目，换个章节或题型');return true}
+  const mem=studyMemorySession(bk.id);closeSheet();
+  if(mem&&studyRangeSame(mem.order,ids)){studyNavigate(bk.id,'practice');return true}
+  startStudy(bk.id,'memory',ids);return true;
+ }
+ if(cmd==='memResume'){const bk=bankById(value),mem=bk&&studyMemorySession(bk.id);if(!mem)return true;closeSheet();studyNavigate(bk.id,'practice');return true}
+ if(cmd==='again'){
+  closeSheet();const f=studyLastFinished;if(!f||!bankById(f.bankId)){showToast('原题库已移除，请重新开始');return true}
+  startStudy(f.bankId,f.mode||app.settings.mode||'daily',f.order);return true;
+ }
  if(cmd==='history'){showExamHistory(value);return true}
  if(cmd==='beginExam'){startExam(value,Number(document.querySelector('#exam-count')?.value),Number(document.querySelector('#exam-minutes')?.value));return true}
  if(cmd==='resumeExam'){const existing=app.sessions?.[value]?.exam;if(existing){studyNavigate(value,'exam');if(existing.deadline<=Date.now())finishStudyExam(value,true)}return true}
@@ -133,7 +195,7 @@ function practiceAction(action){
  if(cmd==='saveNote'){const note=document.querySelector('#study-note')?.value||'';if(note.length>20000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(note)){showToast('笔记过长或含不支持字符，请整理后再保存');return true}recordFor(q.id).note=note;studySave();closeSheet();studyRefresh();return true}
  if(cmd==='favorite'){const r=recordFor(q.id);r.favorite=!r.favorite;studySave();studyRefresh();showToast(r.favorite?'已加入收藏夹':'已取消收藏，原题仍保留');return true}
  if(cmd==='uncertain'){const r=recordFor(q.id);r.uncertain=!r.uncertain;studySave();studyRefresh();return true}
- if(cmd==='settings'){openSheet('练习设置',`<p class="muted">本场考试或本轮题序不会因偏好改变而重排。新一轮会采用新设置。</p><div class="study-settings-row">${hButton('pq:setting:autoNext','答对自动下一题 '+(app.settings.autoNext?'开':'关'),'outline')}${hButton('pq:setting:shuffle','打乱选项 '+(app.settings.shuffle?'开':'关'),'outline')}</div>${hButton('sheet:close','完成','primary')}`);return true}
+ if(cmd==='settings'){const sb=bankById(s.bankId);const rangeRow=s.mode==='memory'&&sb?`<div class="rg-cur"><div class="rg-cur-t"><b>当前背诵范围</b><span>${hEsc(studyRangeText(sb,studyRangeOf(sb,s)))} · ${s.order.length} 题</span></div>${hButton('pq:memPick:'+sb.id,'重新选择','outline')}</div>`:'';openSheet('练习设置',`<p class="muted">本场考试或本轮题序不会因偏好改变而重排。新一轮会采用新设置。</p>${rangeRow}<div class="study-settings-row">${hButton('pq:setting:autoNext','答对自动下一题 '+(app.settings.autoNext?'开':'关'),'outline')}${hButton('pq:setting:shuffle','打乱选项 '+(app.settings.shuffle?'开':'关'),'outline')}</div>${hButton('sheet:close','完成','primary')}`);return true}
  if(cmd==='setting'){if(['autoNext','shuffle'].includes(value))app.settings[value]=!app.settings[value];studySave();closeSheet();practiceAction('pq:settings');return true}
  if(cmd==='option'){
   if(s.mode==='memory'||s.mode!=='exam'&&s.submitted[q.id])return true;const index=Number(value);if(!Number.isInteger(index))return true;
